@@ -17,6 +17,7 @@ import java.util.Map;
 public class VrpService {
 
     public JSONObject getVrpResult(Vrp vrp) {
+        System.out.println(vrp.getSpfa());
 //        System.out.println(System.getProperty("user.dir"));//user.dir指定了当前的路径
         String src = "../webapps/vrpData/" + vrp.getBaseSrc() + "/";
 
@@ -25,7 +26,7 @@ public class VrpService {
         vrpSolution vrpSolution = new vrpSolution();
 
         vrpSolution.setBaseSrc(src);
-        vrpSolution.setIsSPFA(false);
+        vrpSolution.setIsSPFA(vrp.getSpfa());
         vrpSolution.setLimitOption(
                 vrp.getLimitTime(),
                 vrp.getLimitDistance(),

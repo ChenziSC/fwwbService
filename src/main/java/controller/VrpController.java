@@ -43,6 +43,7 @@ public class VrpController {
         try {
             return vrpService.getVrpResult(vrp);
         } catch (Exception e) {
+            e.printStackTrace();
             JSONObject fail = new JSONObject();
             fail.put("fail", e.toString());
             return fail;

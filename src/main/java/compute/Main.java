@@ -6,15 +6,15 @@ public class Main {
         long startTime = System.currentTimeMillis(); //获取开始时间
         vrpSolution vrp = new vrpSolution();
 
-        vrp.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\bisai\\aWeek_fangshan\\");
+//        vrp.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\bisai\\aWeek_fangshan\\");
 //        vrp.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\bisai\\20190408\\");
-//        vrp.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\bisai\\demo01\\");
+        vrp.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\bisai\\demo01\\");
 
-//        vrp.setIsSPFA(true);
-        vrp.setIsSPFA(false);
+        vrp.setIsSPFA(true);
+//        vrp.setIsSPFA(false);
 
-        vrp.setLimitOption(7,300,15,10);
-//        vrp.setLimitOption(8,35,15,10);
+//        vrp.setLimitOption(7,300,15,10);
+        vrp.setLimitOption(8,35,15,10);
 
         vrp.solveVrp();
         long endTime = System.currentTimeMillis(); //获取结束时间
