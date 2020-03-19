@@ -13,7 +13,7 @@ export let getVrpResultApi = (values) => {
             balancePlan: values.balancePlan,
             twiceLoadingTime: values.twiceLoadingTime,
             spfa: values.spfa,
-            carArr: values.carArr
+            carArr: values.carType
         })
     );
 }
@@ -33,5 +33,13 @@ export let uploadDataApi = (formData) => {
 export let getExampleNameArrApi = () => {
     return (
         Axios.post("VrpController/getExampleNameArr", {})
+    );
+}
+
+export let getPointDataApi = (exampleName) => {
+    return (
+        Axios.post("VrpController/getPointData", {
+            baseSrc: exampleName
+        })
     );
 }

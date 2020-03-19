@@ -1,6 +1,6 @@
 .logo {
     background: rgba(255, 255, 255, 0);
-    margin: 40px 0;
+    margin: 40px 0 20px 0;
     font-size: 18px;
     text-align: center;
 }
@@ -10,4 +10,64 @@
     vertical-align: -0.15em;
     fill: currentColor;
     overflow: hidden;
+}
+
+.ant-menu-vertical .ant-menu-item {
+    font-size: 16px;
+}
+
+/*滚动条样式*/
+.infoWindow::-webkit-scrollbar {
+    /*滚动条整体样式*/
+    width: 6px;
+    /*高宽分别对应横竖滚动条的尺寸*/
+    height: 4px;
+}
+
+.infoWindow::-webkit-scrollbar-thumb {
+    /*滚动条里面小方块*/
+    border-radius: 5px;
+    -webkit-box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+    background: #1890ffdd;
+}
+
+.infoWindow::-webkit-scrollbar-track {
+    /*滚动条里面轨道*/
+    -webkit-box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+    border-radius: 5px;
+}
+
+.nav-text {
+    font-size: 16px;
+}
+
+.dynamic-delete-button {
+    cursor: pointer;
+    position: relative;
+    top: 4px;
+    font-size: 24px;
+    color: #999;
+    transition: all 0.3s;
+}
+
+.dynamic-delete-button:hover {
+    color: #777;
+}
+
+.dynamic-delete-button[disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.spinWrapper {
+    height: 100%;
+    width: 100%
+}
+
+.ant-spin-blur {
+    height: 100%;
+}
+
+.ant-spin-container {
+    height: 100%;
 }
