@@ -22,7 +22,7 @@ class App extends Component {
         super(props);
         let url = document.location.href;
         let page = url.split("/")[3];
-        // console.log(page)
+        console.log(page)
         this.state = {
             defaultSelectedKeys: [page || 'inputdata'],
             collapsed: false,
