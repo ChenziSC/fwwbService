@@ -42,6 +42,7 @@ public class VrpController {
     @ResponseBody
     public JSONObject getVrpResult(@RequestBody Vrp vrp) {
 //        System.out.println(this.getClass().getClassLoader().getResource("/").getPath());
+//        System.out.println(System.getProperty("user.dir"));
 
         try {
             return vrpService.getVrpResult(vrp);
@@ -60,9 +61,13 @@ public class VrpController {
         String name = request.getParameter("name");
         MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;
         List<MultipartFile> files = multipartRequest.getFiles("upfile");
-        String uploadPath = "../webapps/vrpData/" + name + "/";
 
-        File file = new File("../webapps/vrpData/" + name);
+//        String uploadPath = "../webapps/vrpData/" + name + "/";
+        String uploadPath = this.getClass().getClassLoader().getResource("/").getPath();
+        uploadPath = uploadPath.substring(0, uploadPath.indexOf("webapps")) + "webapps/vrpData/" + name;
+
+//        File file = new File("../webapps/vrpData/" + name);
+        File file = new File(uploadPath);
         if (!file.exists()) {//如果文件夹不存在
             file.mkdir();//创建文件夹
         } else {
@@ -77,7 +82,7 @@ public class VrpController {
                 //判断是否有文件
                 if (fileName != null) {
                     //输出到本地路径
-                    File outFile = new File(uploadPath + fileName);
+                    File outFile = new File(uploadPath + "/" + fileName);
                     currentFile.transferTo(outFile);
                 }
             } catch (Exception e) {
@@ -106,5 +111,11 @@ public class VrpController {
             fail.put("fail", e.toString());
             return fail;
         }
+    }
+
+    @RequestMapping(value = "/getCurrentPath", method = RequestMethod.POST)
+    @ResponseBody
+    public String getCurrentPath(@RequestBody Vrp vrp) {
+        return this.getClass().getClassLoader().getResource("/").getPath();
     }
 }

@@ -24,7 +24,9 @@ public class VrpService {
 
     public JSONObject getVrpResult(Vrp vrp) {
 //        System.out.println(vrp.getSpfa());
-        String src = "../webapps/vrpData/" + vrp.getBaseSrc() + "/";
+//        String src = "../webapps/vrpData/" + vrp.getBaseSrc() + "/";
+        String src = this.getClass().getClassLoader().getResource("/").getPath();
+        src = src.substring(0, src.indexOf("webapps")) + "webapps/vrpData/" + vrp.getBaseSrc() + "/";
 
         long startTime = System.currentTimeMillis(); //获取开始时间
 
@@ -49,7 +51,10 @@ public class VrpService {
 
     public JSONArray getExampleNameArr() {
         JSONArray res = new JSONArray();
-        String path = "../webapps/vrpData/";
+//        String path = "../webapps/vrpData/";
+        String path = this.getClass().getClassLoader().getResource("/").getPath();
+        path = path.substring(0, path.indexOf("webapps")) + "webapps/vrpData/";
+
         File file = new File(path);
         File[] files = file.listFiles();
         for (int i = 0; i < files.length; i++) {
@@ -63,7 +68,10 @@ public class VrpService {
 
     public JSONObject getPointData(Vrp vrp) {
 //        System.out.println(vrp.getSpfa());
-        String baseSrc = "../webapps/vrpData/" + vrp.getBaseSrc() + "/";
+//        String baseSrc = "../webapps/vrpData/" + vrp.getBaseSrc() + "/";
+        String baseSrc = this.getClass().getClassLoader().getResource("/").getPath();
+        baseSrc = baseSrc.substring(0, baseSrc.indexOf("webapps")) + "webapps/vrpData/" + vrp.getBaseSrc() + "/";
+
         DecimalFormat df = new DecimalFormat("0.00");
 
         JSONObject res = new JSONObject();
