@@ -1,5 +1,6 @@
 package compute;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import domain.carType;
 import kn.uni.voronoitreemap.datastructure.OpenList;
@@ -2454,11 +2455,7 @@ public class vrpSolution {
     public JSONObject getVrpResult() {
         JSONObject json = new JSONObject();
 
-        NumberFormat nf = NumberFormat.getNumberInstance();
-        // 保留两位小数
-        nf.setMaximumFractionDigits(2);
-        // 四舍五入
-        nf.setRoundingMode(RoundingMode.UP);
+        DecimalFormat df = new DecimalFormat("0.00");
 
         //各项步骤计算时间
         json.put("timeInitData", timeInitData);
@@ -2469,20 +2466,23 @@ public class vrpSolution {
         json.put("timeAllSteps", timeInitData + timeInitGroup + timeGetInitLines + timeTwiceLine + timeBalance);
 
         //运送路线
-        JSONObject route = new JSONObject();
+        JSONArray route = new JSONArray();
+        JSONObject routeOfEveryCustomer = new JSONObject();
+        int routeIndex = 0;
         for (Integer i : matrixAll.existLineNO) {
             JSONObject singleRoute = new JSONObject();
-            singleRoute.put("timeAll", nf.format((matrixAll.timeMap.get(i) + matrixAll.timeMapTwice.get(i)) / 3600));
-            singleRoute.put("distanceAll", nf.format(matrixAll.distanceMap.get(i) + matrixAll.distanceTwice.get(i)));
-            singleRoute.put("weightOnce", nf.format(matrixAll.weightMap.get(i)));
-            singleRoute.put("carLimitWeight", nf.format(carLimitWeightArr[matrixAll.chooseCar.get(i)]));
-            singleRoute.put("timeOnce", nf.format(matrixAll.timeMap.get(i) / 3600));
-            singleRoute.put("distanceOnce", nf.format(matrixAll.distanceMap.get(i)));
+            singleRoute.put("timeAll", df.format((matrixAll.timeMap.get(i) + matrixAll.timeMapTwice.get(i)) / 3600));
+            singleRoute.put("distanceAll", df.format(matrixAll.distanceMap.get(i) + matrixAll.distanceTwice.get(i)));
+            singleRoute.put("weightOnce", df.format(matrixAll.weightMap.get(i)));
+            singleRoute.put("carLimitWeight", df.format(carLimitWeightArr[matrixAll.chooseCar.get(i)]));
+            singleRoute.put("timeOnce", df.format(matrixAll.timeMap.get(i) / 3600));
+            singleRoute.put("distanceOnce", df.format(matrixAll.distanceMap.get(i)));
 
             List<String> arrayOnce = new ArrayList<>();
             arrayOnce.add(customerIds[0]);
             for (Integer j : matrixAll.matrix.get(i)) {
                 arrayOnce.add(customerIds[j]);
+                routeOfEveryCustomer.put(customerIds[j], routeIndex);
             }
             arrayOnce.add(customerIds[0]);
 
@@ -2490,54 +2490,57 @@ public class vrpSolution {
 
 
             if (matrixAll.matrixTwice.get(i).size() > 0) {
-                singleRoute.put("weightTwice", nf.format(matrixAll.weightMapTwice.get(i)));
-                singleRoute.put("timeTwice", nf.format(matrixAll.timeMapTwice.get(i) / 3600));
-                singleRoute.put("distanceTwice", nf.format(matrixAll.distanceTwice.get(i)));
+                singleRoute.put("weightTwice", df.format(matrixAll.weightMapTwice.get(i)));
+                singleRoute.put("timeTwice", df.format(matrixAll.timeMapTwice.get(i) / 3600));
+                singleRoute.put("distanceTwice", df.format(matrixAll.distanceTwice.get(i)));
 
                 List<String> arrayTwice = new ArrayList<>();
                 arrayTwice.add(customerIds[0]);
                 for (Integer j : matrixAll.matrixTwice.get(i)) {
                     arrayTwice.add(customerIds[j]);
+                    routeOfEveryCustomer.put(customerIds[j], routeIndex);
                 }
                 arrayTwice.add(customerIds[0]);
 
                 singleRoute.put("arrayTwice", arrayTwice);
             }
-
-            route.put(i + "", singleRoute);
+            routeIndex++;
+            route.add(singleRoute);
         }
         json.put("route", route);
+        json.put("routeOfEveryCustomer", routeOfEveryCustomer);
 
         //车种类信息
-        JSONObject carType = new JSONObject();
+        JSONArray carType = new JSONArray();
         for (int i = 0; i < carTypeNum; i++) {
-            carType.put(carLimitWeightArr[i] + "", carUsedNumArr[i]);
+            JSONObject singleCar = new JSONObject();
+            singleCar.put("weight", df.format(carLimitWeightArr[i]));
+            singleCar.put("usedNum", carUsedNumArr[i]);
+            singleCar.put("num", carNumArr[i]);
+            carType.add(singleCar);
         }
         json.put("carType", carType);
 
         //点信息
-        JSONObject pointX = new JSONObject();
-        JSONObject pointY = new JSONObject();
-        JSONObject pointWeight = new JSONObject();
-        JSONObject pointWaitTime = new JSONObject();
+        JSONObject pointData = new JSONObject();
         for (int i = 0; i < customerNum + 1; i++) {
-            pointX.put(customerIds[i], customerGpsX[i]);
-            pointY.put(customerIds[i], customerGpsY[i]);
-            pointWeight.put(customerIds[i], nf.format(weightArr[i]));
-            pointWaitTime.put(customerIds[i], nf.format(waitTimeArr[i]));
+            JSONObject singlePoint = new JSONObject();
+            singlePoint.put("GpsX", customerGpsX[i]);
+            singlePoint.put("GpsY", customerGpsY[i]);
+            singlePoint.put("weight", df.format(weightArr[i]));
+            singlePoint.put("waitTime", df.format(waitTimeArr[i]));
+            pointData.put(customerIds[i], singlePoint);
         }
-        json.put("pointX", pointX);
-        json.put("pointY", pointY);
-        json.put("pointWeight", pointWeight);
-        json.put("pointWaitTime", pointWaitTime);
+        json.put("pointData", pointData);
 
         //其他信息
         json.put("carNum", matrixAll.carNum);
         json.put("costAll", matrixAll.costAll);
-        json.put("timeAll", nf.format(matrixAll.timeAll / 3600));
-        json.put("distanceAll", nf.format(matrixAll.distanceAll));
-        json.put("balance", nf.format(matrixAll.balance / 60));
+        json.put("timeAll", df.format(matrixAll.timeAll / 3600));
+        json.put("distanceAll", df.format(matrixAll.distanceAll));
+        json.put("balance", df.format(matrixAll.balance / 60));
         json.put("isCarEnough", confirmCarNum());
+        json.put("center", customerIds[0]);
 
         return json;
     }

@@ -61,7 +61,7 @@
         <!-- 默认编码 -->
         <property name="defaultEncoding" value="utf-8"/>
         <!-- 文件大小最大值 -->
-        <property name="maxUploadSize" value="5760000"/>
+        <property name="maxUploadSize" value="1048576000"/>
         <!-- 内存中的最大值 -->
         <property name="maxInMemorySize" value="40960"/>
     </bean>
