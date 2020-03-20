@@ -1465,6 +1465,10 @@ public class vrpSolution {
     }
 
     HashSet<Integer> borrowOut(int dealIndex, HashSet<Integer> avaliableLines) {
+        if (dealIndex == 84) {
+            System.out.println(customerIds[matrixAll.matrix.get(dealIndex).get(0)]);
+        }
+
         if (avaliableLines.size() == 1) {//如果没有路线可以借出了，就新开一条路借出，借出离中心最近的点
             int size = matrixAll.matrix.size();
             List<Integer> newLine = new ArrayList<>();
@@ -1576,6 +1580,12 @@ public class vrpSolution {
         avaliable.removeAll(dealLine);
         List<Integer> readyCustomers = new ArrayList<>();
 
+//        System.out.println(dealIndex);
+//        System.out.println(matrixAll.matrix.get(dealIndex));
+//        System.out.println(avaliableLines.toString());
+//        System.out.println(avaliableCustomers.toString());
+//        System.out.println(matrixAll.centerGPSMap.toString());
+
         final double dealCenterX = matrixAll.centerGPSMap.get(dealIndex)[0];
         final double dealCenterY = matrixAll.centerGPSMap.get(dealIndex)[1];
 
@@ -1626,11 +1636,11 @@ public class vrpSolution {
                     for (Integer lineNO : avaliableLines) {
                         List<Integer> line = matrixAll.matrix.get(lineNO);
                         if (line.indexOf(customerNO) != -1) {
-//                            System.out.print(dealIndex + " 从 " + lineNO + " borrowIn " + customerNO + " " + customerIds[customerNO]);
+//                            System.out.print(dealIndex + " 从 " + lineNO + " 借进客户 " + customerNO + " " + customerIds[customerNO]);
                             line.remove(new Integer(customerNO));
 //                            System.out.println(" " + matrixAll.matrix.get(lineNO));
                             if (line.isEmpty()) {
-//                                System.out.println("line.isEmpty()  " + lineNO);
+                                System.out.println("line.isEmpty()  " + lineNO);
                                 avaliableLines.remove(lineNO);
                             }
                             break;

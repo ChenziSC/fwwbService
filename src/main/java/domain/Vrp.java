@@ -1,6 +1,8 @@
 package domain;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class Vrp {
@@ -27,6 +29,21 @@ public class Vrp {
         this.twiceLoadingTime = twiceLoadingTime;
         this.spfa = spfa;
         this.carArr = new ArrayList<>(carArr);
+    }
+
+    public void sortCarArr() {
+        Collections.sort(this.carArr, new Comparator<carType>() {
+            @Override
+            public int compare(carType c1, carType c2) {
+                if (c1.limitWeight > c2.limitWeight) {
+                    return 1;
+                } else if (c1.limitWeight < c2.limitWeight) {
+                    return -1;
+                } else {
+                    return 0;
+                }
+            }
+        });
     }
 
     public String getBaseSrc() {

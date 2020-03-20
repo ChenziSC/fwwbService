@@ -5,7 +5,6 @@ import com.alibaba.fastjson.JSONObject;
 import compute.*;
 //import dao.*;
 import domain.*;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
@@ -40,6 +39,8 @@ public class VrpService {
                 vrp.getBalancePlan(),
                 vrp.getTwiceLoadingTime()
         );
+
+        vrp.sortCarArr();
         vrpSolution.setCarType(vrp.getCarArr());
 
         vrpSolution.solveVrp();
