@@ -731,7 +731,7 @@ class compute extends Component {
             polylinesVisible[index] = true;
             this.setState({
                 showOneRouteIndex: index,
-                polylinesVisible: polylinesVisible
+                polylinesVisible: polylinesVisible,
             })
         } else {
             for (let i = 0; i < polylinesVisible.length; i++) {
@@ -813,7 +813,7 @@ class compute extends Component {
                     }],
                     validateTrigger: 'onSubmit'
                 })(
-                    <InputCarType onRef={this.onRef} width={keys.length === 1 ? '100%' : '256px'} />
+                    <InputCarType onRef={this.onRef} width={keys.length === 1 ? '100%' : '254px'} />
                 )}
                 {keys.length > 1 ? (
                     <Icon
