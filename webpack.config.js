@@ -41,7 +41,7 @@ const config = {
     output: { //输出目录
         path: __dirname + "/dist", //打包后的js文件存放的地方
         filename: devMode ? "js/[name].js" : "js/[name].[chunkhash].js", //打包后的js文件名
-        publicPath: (!devMode && entryString !== 'index') ? "./" : "/" //打包发布版本(除index外)时这里要改成 ./
+        publicPath: "/" //打包发布版本(除index外)时这里要改成 ./
     },
     devServer: {
         openPage: '',

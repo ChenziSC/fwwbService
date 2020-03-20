@@ -790,16 +790,18 @@ class compute extends Component {
             }
         };
 
+        const formStyle = { marginLeft: '-10px' };
+
         const exampleOptions = exampleNameArr.map((d, index) => <Option value={d} key={index}>{d}</Option>);
 
         getFieldDecorator('keys', { initialValue: [] });
         const keys = getFieldValue('keys');
         const carTypeFormItems = keys.map((k, index) => (
             <Form.Item
-                {...(index === 0 ? formItemLayout : formItemLayoutWithOutLabel)}
-                style={{ marginBottom: 4 }}
+                {...formItemLayout}
+                style={{ marginBottom: 4, marginLeft: -12 }}
                 required={true}
-                label={index === 0 ? '车型' : ''}
+                label={'车型' + (index + 1)}
                 key={k}>
                 {getFieldDecorator(`carType[${index}]`, {
                     initialValue: { limitWeight: '', cost: '', carNum: '' },
@@ -811,7 +813,7 @@ class compute extends Component {
                     }],
                     validateTrigger: 'onSubmit'
                 })(
-                    <InputCarType onRef={this.onRef} />
+                    <InputCarType onRef={this.onRef} width={keys.length === 1 ? '100%' : '256px'} />
                 )}
                 {keys.length > 1 ? (
                     <Icon
@@ -1013,9 +1015,14 @@ class compute extends Component {
             showedMarkers = markers;
         } else {
             showedMarkers = markers.map((d) => {
-                let index = vrpData.routeOfEveryCustomer[d.customer];
-                d.visible = polylinesVisible[index];
-                return d;
+                if (d.customer === vrpData.center) {
+                    d.visible = true;
+                    return d;
+                } else {
+                    let index = vrpData.routeOfEveryCustomer[d.customer];
+                    d.visible = polylinesVisible[index];
+                    return d;
+                }
             })
         }
 
@@ -1034,6 +1041,7 @@ class compute extends Component {
                             <Form onSubmit={this.handleSubmit}>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label='用例名称'>
                                     {getFieldDecorator("baseSrc", {
                                         rules: [{
@@ -1051,6 +1059,7 @@ class compute extends Component {
                                 </Form.Item>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label="限制工作时间"
                                     help='单位：小时'>
                                     {getFieldDecorator("limitTime", {
@@ -1064,6 +1073,7 @@ class compute extends Component {
                                 </Form.Item>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label="限制行驶路程"
                                     help='单位：公里'>
                                     {getFieldDecorator("limitDistance", {
@@ -1077,8 +1087,9 @@ class compute extends Component {
                                 </Form.Item>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label="平衡指数"
-                                    help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量使得平衡结果满足条件，不保证一定满足</div>}>
+                                    help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量满足平衡条件，结果不确保在给定条件范围内</div>}>
                                     {getFieldDecorator("balancePlan", {
                                         rules: [{
                                             required: true,
@@ -1090,6 +1101,7 @@ class compute extends Component {
                                 </Form.Item>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label="二次装载时间"
                                     help='单位：分钟'>
                                     {getFieldDecorator("twiceLoadingTime", {
@@ -1102,15 +1114,18 @@ class compute extends Component {
                                     )}
                                 </Form.Item>
                                 {carTypeFormItems}
-                                <Form.Item {...formItemLayoutWithOutLabel} style={{ marginBottom: 12 }}>
+                                <Form.Item
+                                    {...formItemLayoutWithOutLabel}
+                                    style={{ marginBottom: 12, marginLeft: -12 }}>
                                     <Button type="dashed" onClick={this.addCarType} style={{ width: '100%' }}>
                                         <Icon type="plus" /> 添加车型
                                     </Button>
                                 </Form.Item>
                                 <Form.Item
                                     {...formItemLayout}
+                                    style={formStyle}
                                     label='SPFA算法'
-                                    help={<div>若距离和时间矩阵足够完整，可不选。<br />选择后适当减慢计算速度</div>}>
+                                    help={<div>若距离和时间矩阵足够完整，可不选。<br />选择后适当延长计算时间</div>}>
                                     {getFieldDecorator("spfa", {
                                         rules: [{
                                             required: true,
@@ -1210,7 +1225,7 @@ class compute extends Component {
                         >
                             <Tooltip title="可以提高性能，减少地图卡顿。">
                                 <AntdSwitch
-                                    style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }} id='aaaaa'
+                                    style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }}
                                     onChange={this.useClusterOnChange}
                                     loading={useClusterLoading}
                                     checkedChildren="聚合坐标点开"
@@ -1313,13 +1328,15 @@ class InputCarType extends Component {
             limitWeight: value.limitWeight || '',
             cost: value.cost || '',
             carNum: value.carNum || '',
+            width: props.width || '100%',
         }
     }
 
     static getDerivedStateFromProps(nextProps) {
         if ('value' in nextProps) {
             return {
-                ...(nextProps.value || {})
+                ...(nextProps.value || {}),
+                width: nextProps.width || '100%'
             }
         }
         return null
@@ -1370,24 +1387,24 @@ class InputCarType extends Component {
     }
 
     render() {
-        const { limitWeight, cost, carNum } = this.state;
+        const { limitWeight, cost, carNum, width } = this.state;
         return (
-            <Row style={{ width: 252, float: 'left', marginRight: 2 }} gutter={4}>
-                <Col span={8}>
+            <Row style={{ width: width, float: 'left' }} type="flex" justify="space-between">
+                <Col span={8} style={{ width: '31.5%' }}>
                     <Input
                         onChange={(e) => this.limitWeightChange(e.target.value)}
                         value={limitWeight}
                         placeholder="载重量"
                     />
                 </Col>
-                <Col span={8}>
+                <Col span={8} style={{ width: '31.5%' }}>
                     <Input
                         onChange={(e) => this.costChange(e.target.value)}
                         value={cost}
                         placeholder="单辆成本"
                     />
                 </Col>
-                <Col span={8}>
+                <Col span={8} style={{ width: '31.5%' }}>
                     <Input
                         onChange={(e) => this.carNumChange(e.target.value)}
                         value={carNum}
