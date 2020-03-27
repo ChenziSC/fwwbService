@@ -1,4 +1,4 @@
-import React, { Component } from "react";
+import React, { Component, Fragment } from "react";
 import { BrowserRouter as Router, Route, Switch, Redirect, Link } from "react-router-dom";
 import {
     Layout, Menu, Dropdown, Icon, Form, message, Input, Upload, Button, Row, Col, Collapse,
@@ -8,6 +8,8 @@ import {
 import { getVrpResultApi, uploadDataApi, getExampleNameArrApi, getPointDataApi } from "../js/api.js";
 import { Map, Markers, Polyline, InfoWindow } from 'react-amap';
 import { iconFontUrl } from "../js/config.js";
+
+import testData2 from '../js/testData2.js'
 
 const { Content, Footer, Sider, Header } = Layout;
 const { Panel } = Collapse;
@@ -293,65 +295,507 @@ class inputData extends Component {
 }
 const InputData = Form.create()(inputData);
 
-class compute extends Component {
+class Compute extends Component {
     constructor(props) {
         super(props);
 
         this.state = {
-            exampleNameArr: [],
             loading: false,
-            collapseActiveKey: ['form'],
-            carTypeIndex: 1,
-            showOneRouteIndex: -1,
-            routeActiveKey: ['route0'],
-
             vrpData: {},
+            exampleName: '',
+            showOneRouteIndex: -1,
 
             //map相关
-            amapkey: '3d5dee6d42e340887ff3e61239126a34',
-            version: '1.4.15',
-            plugins: [
-                'Scale',
-                'OverView',
-                // 'ControlBar', // v1.1.0 新增
-                { name: 'ToolBar', }
-            ],
-            zoom: 14,
-            center: [116.395577, 39.892257],
-            mapStyle: 'light',
-            features: ['bg', 'road', 'building'],
-            infoWindowVisible: false,
-            infoWindowCustomer: '',
             markers: [],
             colors: ['#c23531', '#2f4554', '#61a0a8', '#d48265', '#ff927b', '#734a12',
                 '#00c70f', '#ca8622', '#bda29a', '#6e7074', '#8a2be2', '#ff74dc'],
             Polylines: [],
+            PolylinesTwice: [],
             polylinesVisible: [],
-            useClusterChecked: true,
-            useClusterLoading: false,
-
         };
-        this.mapEvents = {
-            created: (e) => {
-                this.mapElement = e;
+    }
+
+
+
+    handleSubmit = e => {
+        this.childForm.props.form.getFieldValue('carType[0]');//需要这行
+
+        e.preventDefault();
+        this.childForm.props.form.validateFields((err, values) => {
+            if (!err) {
+                this.setState({
+                    loading: true,
+                });
+                console.log(values)
+                for (let i = 0; i < values.carType.length; i++) {
+                    values.carType[i].limitWeight = parseFloat(values.carType[i].limitWeight);
+                    values.carType[i].cost = parseFloat(values.carType[i].cost);
+                    values.carType[i].carNum = parseInt(values.carType[i].carNum);
+                }
+                getVrpResultApi(values)
+                    .then(res => {
+                        if (!res.data.fail) {
+                            //do something
+                            let vrpData = JSON.parse(JSON.stringify(res.data));
+                            vrpData.customerMarkersIndex = {};
+                            let markers = [];
+                            let objLen = 0;
+                            for (let customer in vrpData.pointData) {
+                                markers.push({
+                                    position: {
+                                        longitude: vrpData.pointData[customer].GpsX,
+                                        latitude: vrpData.pointData[customer].GpsY
+                                    },
+                                    offset: customer == vrpData.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
+                                    zIndex: customer == vrpData.center ? 1000 : 100,
+
+                                    // 这个属性就可以用来确定点击的是哪个坐标点
+                                    customer: customer,
+                                    visible: true,
+                                });
+                                vrpData.customerMarkersIndex[customer] = objLen;
+                                objLen++;
+                            }
+                            // console.log(vrpData)
+
+                            let { colors } = this.state;
+                            let polylinesVisible = [];
+                            for (let i = 0; i < vrpData.route.length; i++) {
+                                polylinesVisible.push(true);
+                            }
+                            let Polylines = [];
+                            let PolylinesTwice = [];
+                            vrpData.route.forEach((d, index) => {
+                                let firstPath = [];
+                                for (let customer of d.arrayOnce) {
+                                    firstPath.push({
+                                        longitude: vrpData.pointData[customer].GpsX,
+                                        latitude: vrpData.pointData[customer].GpsY,
+                                    })
+                                }
+                                Polylines.push(
+                                    <Polyline
+                                        key={'first' + index}
+                                        path={firstPath}
+                                        visible={true}
+                                        extData={{ routeIndex: index }}
+                                        style={{
+                                            geodesic: true,
+                                            strokeColor: colors[index % colors.length],
+                                            strokeOpacity: 0.8,
+                                            strokeWeight: 2,
+                                            strokeStyle: "solid",
+                                            lineJoin: 'round',
+                                            lineCap: 'round',
+                                        }}
+                                        index={index}
+                                        events={this.childMap.lineEvents}
+                                    />
+                                );
+
+                                if (d.arrayTwice) {
+                                    let secondPath = [];
+                                    for (let customer of d.arrayTwice) {
+                                        secondPath.push({
+                                            longitude: vrpData.pointData[customer].GpsX,
+                                            latitude: vrpData.pointData[customer].GpsY,
+                                        })
+                                    }
+                                    PolylinesTwice.push(
+                                        <Polyline
+                                            key={'second' + index}
+                                            path={secondPath}
+                                            visible={true}
+                                            extData={{ routeIndex: index }}
+                                            style={{
+                                                geodesic: true,
+                                                strokeColor: colors[index % colors.length],
+                                                strokeOpacity: 0.8,
+                                                strokeWeight: 2,
+                                                strokeStyle: "dashed",
+                                                lineJoin: 'round',
+                                                lineCap: 'round',
+                                            }}
+                                            index={index}
+                                            events={this.childMap.lineEvents}
+                                        />
+                                    );
+                                } else {
+                                    PolylinesTwice.push(null);
+                                }
+                            })
+                            this.setState({
+                                vrpData,
+                                collapseActiveKey: ['result'],
+                                markers: markers,
+                                Polylines: Polylines,
+                                PolylinesTwice: PolylinesTwice,
+                                polylinesVisible: polylinesVisible,
+                                routeActiveKey: ['route0'],
+                                loading: false,
+                            }, () => {
+                                // console.log(this.mapElement)
+                                this.childMap.mapElement.setFitView();
+                            });
+                            // this.props.form.resetFields();
+                            message.success("计算完成！");
+                        } else {
+                            message.error('发生错误：' + res.data.fail);
+                            this.setState({ loading: false, })
+                        }
+                    })
+                    .catch(e => {
+                        if (e.response) {
+                            //请求已发出，服务器返回状态码不是2xx。
+                            console.info(e.response.data);
+                            console.info(e.response.status);
+                            console.info(e.response.headers);
+                        } else if (e.request) {
+                            // 请求已发出，但没有收到响应
+                            // e.request 在浏览器里是一个XMLHttpRequest实例，
+                            // 在node中是一个http.ClientRequest实例
+                            console.info(e.request);
+                        } else {
+                            //发送请求时异常，捕捉到错误
+                            console.info("error", e.message);
+                        }
+                        console.info(e.config);
+                    });
+            }
+        });
+    };
+
+    // handleSubmit = e => {
+    //     e.preventDefault();
+    //     let vrpData = JSON.parse(JSON.stringify(testData2));
+    //     vrpData.customerMarkersIndex = {};
+    //     let markers = [];
+    //     let objLen = 0;
+    //     for (let customer in vrpData.pointData) {
+    //         markers.push({
+    //             position: {
+    //                 longitude: vrpData.pointData[customer].GpsX,
+    //                 latitude: vrpData.pointData[customer].GpsY
+    //             },
+    //             offset: customer == vrpData.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
+    //             zIndex: customer == vrpData.center ? 1000 : 100,
+
+    //             // 这个属性就可以用来确定点击的是哪个坐标点
+    //             customer: customer,
+    //             visible: true,
+    //         });
+    //         vrpData.customerMarkersIndex[customer] = objLen;
+    //         objLen++;
+    //     }
+    //     // console.log(vrpData)
+
+    //     let { colors } = this.state;
+    //     let polylinesVisible = [];
+    //     for (let i = 0; i < vrpData.route.length; i++) {
+    //         polylinesVisible.push(true);
+    //     }
+    //     let Polylines = [];
+    //     let PolylinesTwice = [];
+    //     vrpData.route.forEach((d, index) => {
+    //         let firstPath = [];
+    //         for (let customer of d.arrayOnce) {
+    //             firstPath.push({
+    //                 longitude: vrpData.pointData[customer].GpsX,
+    //                 latitude: vrpData.pointData[customer].GpsY,
+    //             })
+    //         }
+    //         Polylines.push(
+    //             <Polyline
+    //                 key={'first' + index}
+    //                 path={firstPath}
+    //                 visible={true}
+    //                 extData={{ routeIndex: index }}
+    //                 style={{
+    //                     geodesic: true,
+    //                     strokeColor: colors[index % colors.length],
+    //                     strokeOpacity: 0.8,
+    //                     strokeWeight: 2,
+    //                     strokeStyle: "solid",
+    //                     lineJoin: 'round',
+    //                     lineCap: 'round',
+    //                 }}
+    //                 index={index}
+    //                 events={this.childMap.lineEvents}
+    //             />
+    //         );
+
+    //         if (d.arrayTwice) {
+    //             let secondPath = [];
+    //             for (let customer of d.arrayTwice) {
+    //                 secondPath.push({
+    //                     longitude: vrpData.pointData[customer].GpsX,
+    //                     latitude: vrpData.pointData[customer].GpsY,
+    //                 })
+    //             }
+    //             PolylinesTwice.push(
+    //                 <Polyline
+    //                     key={'second' + index}
+    //                     path={secondPath}
+    //                     visible={true}
+    //                     extData={{ routeIndex: index }}
+    //                     style={{
+    //                         geodesic: true,
+    //                         strokeColor: colors[index % colors.length],
+    //                         strokeOpacity: 0.8,
+    //                         strokeWeight: 2,
+    //                         strokeStyle: "dashed",
+    //                         lineJoin: 'round',
+    //                         lineCap: 'round',
+    //                     }}
+    //                     index={index}
+    //                     events={this.childMap.lineEvents}
+    //                 />
+    //             );
+    //         } else {
+    //             PolylinesTwice.push(null);
+    //         }
+    //     })
+    //     this.childMap.mapElement.clearMap()
+    //     this.setState({
+    //         vrpData,
+    //         collapseActiveKey: ['result'],
+    //         markers: markers,
+    //         Polylines: Polylines,
+    //         PolylinesTwice: PolylinesTwice,
+    //         polylinesVisible: polylinesVisible,
+    //         routeActiveKey: ['route0'],
+    //         loading: false,
+    //     }, () => {
+    //         // console.log(this.mapElement)
+    //         this.childMap.mapElement.setFitView();
+    //     });
+    //     // this.props.form.resetFields();
+    //     message.success("计算完成！");
+    // };
+
+    onRefMap = (ref) => {
+        this.childMap = ref
+    }
+
+    onRefForm = (ref) => {
+        this.childForm = ref
+    }
+
+    onRefResultPanel = (ref) => {
+        this.childResultPanel = ref
+    }
+
+    onlyPrintPoint = (exampleName) => {
+        getPointDataApi(exampleName)
+            .then(res => {
+                if (!res.data.fail) {
+                    this.childMap.closeInfoWindow();
+                    let markers = [];
+                    for (let customer in res.data.pointData) {
+                        markers.push({
+                            position: {
+                                longitude: res.data.pointData[customer].GpsX,
+                                latitude: res.data.pointData[customer].GpsY
+                            },
+                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -5, y: -5 },
+                            zIndex: customer == res.data.center ? 1000 : 100,
+
+                            // 这个属性就可以用来确定点击的是哪个坐标点
+                            customer: customer,
+                            visible: true,
+                        })
+                    }
+                    this.setState({
+                        vrpData: JSON.parse(JSON.stringify(res.data)),
+                        markers: markers,
+                        Polylines: [],
+                        PolylinesTwice: [],
+                        polylinesVisible: [],
+                        exampleName: exampleName,
+                    }, () => {
+                        this.childMap.mapElement.setFitView();
+                    })
+                } else {
+                    message.error('发生错误：' + res.data.fail);
+                }
+            })
+            .catch(e => {
+                if (e.response) {
+                    //请求已发出，服务器返回状态码不是2xx。
+                    console.info(e.response.data);
+                    console.info(e.response.status);
+                    console.info(e.response.headers);
+                } else if (e.request) {
+                    // 请求已发出，但没有收到响应
+                    // e.request 在浏览器里是一个XMLHttpRequest实例，
+                    // 在node中是一个http.ClientRequest实例
+                    console.info(e.request);
+                } else {
+                    //发送请求时异常，捕捉到错误
+                    console.info("error", e.message);
+                }
+                console.info(e.config);
+            });
+    }
+
+    singleRouteOnClick = (e, index) => {
+        e.stopPropagation();
+        let { polylinesVisible, markers, Polylines, PolylinesTwice, vrpData } = this.state;
+        let checked = e.target.checked;
+
+        polylinesVisible[index] = checked;
+        Polylines[index].props.visible = checked;
+        if (vrpData.route[index].arrayTwice) {
+            PolylinesTwice[index].props.visible = checked;
+        }
+
+
+        for (let i = 1; i < vrpData.route[index].arrayOnce.length - 1; i++) {
+            let customer = vrpData.route[index].arrayOnce[i];
+            let currentIndex = vrpData.customerMarkersIndex[customer];
+            markers[currentIndex].visible = checked;
+        }
+
+        if (vrpData.route[index].arrayTwice) {
+            for (let i = 1; i < vrpData.route[index].arrayTwice.length - 1; i++) {
+                let customer = vrpData.route[index].arrayTwice[i];
+                let currentIndex = vrpData.customerMarkersIndex[customer];
+                markers[currentIndex].visible = checked;
             }
         }
-        this.markersEvents = {
-            click: (MapsOption, marker) => {
-                let extData = marker.getExtData();
-                this.openInfoWindow(extData.customer);
-            },
-        }
-        this.lineEvents = {
-            click: (e) => {
-                let routeIndex = e.target.w.extData.routeIndex;
-                this.linkRoute(routeIndex);
-            },
-        }
-        this.infoWindowEvents = {
-            close: () => {
-                this.closeInfoWindow();
+
+        this.setState({
+            polylinesVisible,
+            markers,
+            Polylines,
+            PolylinesTwice,
+            showOneRouteIndex: -1
+        });
+    }
+
+    onlyOneRouteOnClick = (e, index) => {
+        e.stopPropagation();
+        let { polylinesVisible, markers, Polylines, PolylinesTwice, vrpData } = this.state;
+        let checked = e.target.checked;
+        let showOneRouteIndex;
+
+        if (checked) {
+            for (let i = 0; i < polylinesVisible.length; i++) {
+                polylinesVisible[i] = false;
             }
+            polylinesVisible[index] = true;
+            showOneRouteIndex = index;
+        } else {
+            for (let i = 0; i < polylinesVisible.length; i++) {
+                polylinesVisible[i] = true;
+            }
+            showOneRouteIndex = -1;
+        }
+
+        for (let i = 0; i < polylinesVisible.length; i++) {
+            Polylines[i].props.visible = polylinesVisible[i];
+            if (vrpData.route[i].arrayTwice) {
+                PolylinesTwice[i].props.visible = polylinesVisible[i];
+            }
+
+            for (let j = 1; j < vrpData.route[i].arrayOnce.length - 1; j++) {
+                let customer = vrpData.route[i].arrayOnce[j];
+                let currentIndex = vrpData.customerMarkersIndex[customer];
+                markers[currentIndex].visible = polylinesVisible[i];
+            }
+
+            if (vrpData.route[i].arrayTwice) {
+                for (let j = 1; j < vrpData.route[i].arrayTwice.length - 1; j++) {
+                    let customer = vrpData.route[i].arrayTwice[j];
+                    let currentIndex = vrpData.customerMarkersIndex[customer];
+                    markers[currentIndex].visible = polylinesVisible[i];
+                }
+            }
+        }
+
+        this.setState({
+            showOneRouteIndex,
+            polylinesVisible,
+            markers,
+            Polylines,
+            PolylinesTwice,
+        })
+    }
+
+    linkRoute = (routeIndex) => {
+        this.childResultPanel.linkRoute(routeIndex);
+    }
+
+    openInfoWindow = (customer) => {
+        this.childMap.openInfoWindow(customer);
+    }
+
+    render() {
+        const { loading, vrpData, exampleName, colors, showOneRouteIndex } = this.state;
+        const { markers, Polylines, PolylinesTwice, polylinesVisible, } = this.state;
+
+        return (
+            <div style={{ height: '100%', paddingLeft: 430 }}>
+                <div
+                    id='infoWindow'
+                    className='infoWindow'
+                    span={6}
+                    style={{ height: '100%', overflow: 'auto', width: 430, marginLeft: '-430px', float: 'left' }}>
+                    <Collapse
+                        defaultActiveKey={['form', 'result']}>
+                        <Panel id='form' header="条件提交表单" key="form">
+                            <UploadForm
+                                onRef={this.onRefForm}
+                                loading={loading}
+                                that={this}
+                            />
+                        </Panel>
+                        <Panel id='result' header="数据结果" key="result">
+                            <Spin spinning={loading} tip="后台正在计算结果...">
+                                <ResultPanel
+                                    onRef={this.onRefResultPanel}
+                                    vrpData={vrpData}
+                                    showOneRouteIndex={showOneRouteIndex}
+                                    polylinesVisible={polylinesVisible}
+                                    colors={colors}
+                                    that={this} />
+                            </Spin>
+                        </Panel>
+                    </Collapse>
+                </div>
+                <div style={{ height: '100%', float: 'left', width: '100%', position: 'relative' }}>
+                    <Spin
+                        spinning={loading}
+                        size='large'
+                        wrapperClassName={'spinWrapper'}
+                        tip="后台正在计算结果..."
+                        style={{ top: '50%', left: '50%', transform: 'translate(-50%,-50%)', position: 'absolute' }}>
+                        <CustomMap
+                            onRef={this.onRefMap}
+                            exampleName={exampleName}
+                            markers={markers}
+                            colors={colors}
+                            Polylines={Polylines}
+                            PolylinesTwice={PolylinesTwice}
+                            vrpData={vrpData}
+                            that={this}
+                        />
+                    </Spin>
+                </div>
+            </div>
+        );
+    }
+}
+
+class uploadForm extends Component {
+    constructor(props) {
+        super(props);
+        this.props.onRef(this);
+        this.state = {
+            loading: props.loading,
+            that: props.that,
+            carTypeIndex: 1,
+            exampleNameArr: [],
         }
     }
 
@@ -360,6 +804,12 @@ class compute extends Component {
         this.props.form.setFieldsValue({
             keys: [0],
         });
+    }
+
+    static getDerivedStateFromProps(nextProps, preState) {
+        return {
+            loading: nextProps.loading
+        }
     }
 
     refreshData() {
@@ -388,154 +838,19 @@ class compute extends Component {
             });
     }
 
-    CollapseOnChange = (key) => {
+    addCarType = () => {
+        const { form } = this.props;
+        let { carTypeIndex } = this.state;
+        // can use data-binding to get
+        const keys = form.getFieldValue('keys');
+        const nextKeys = keys.concat(carTypeIndex);
         this.setState({
-            collapseActiveKey: key
+            carTypeIndex: carTypeIndex + 1
         })
-    }
-
-    routeCollapseOnChange = (key) => {
-        this.setState({
-            routeActiveKey: key
-        })
-    }
-
-    handleSubmit = e => {
-        this.props.form.getFieldValue('carType[0]');//需要这行
-
-        e.preventDefault();
-        this.props.form.validateFields((err, values) => {
-            if (!err) {
-                this.setState({
-                    loading: true,
-                });
-                console.log(values)
-                for (let i = 0; i < values.carType.length; i++) {
-                    values.carType[i].limitWeight = parseFloat(values.carType[i].limitWeight);
-                    values.carType[i].cost = parseFloat(values.carType[i].cost);
-                    values.carType[i].carNum = parseInt(values.carType[i].carNum);
-                }
-                getVrpResultApi(values)
-                    .then(res => {
-                        if (!res.data.fail) {
-                            //do something
-                            let markers = [];
-                            for (let customer in res.data.pointData) {
-                                markers.push({
-                                    position: {
-                                        longitude: res.data.pointData[customer].GpsX,
-                                        latitude: res.data.pointData[customer].GpsY
-                                    },
-                                    offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
-                                    zIndex: customer == res.data.center ? 1000 : 100,
-                                    // 这个属性就可以用来确定点击的是哪个坐标点
-                                    customer: customer
-                                })
-                            }
-
-                            let { colors } = this.state;
-                            let polylinesVisible = [];
-                            for (let i = 0; i < res.data.route.length; i++) {
-                                polylinesVisible.push(true);
-                            }
-                            this.setState({
-                                polylinesVisible: polylinesVisible
-                            }, () => {
-                                let Polylines = [];
-                                res.data.route.forEach((d, index) => {
-                                    let firstPath = [];
-                                    for (let customer of d.arrayOnce) {
-                                        firstPath.push({
-                                            longitude: res.data.pointData[customer].GpsX,
-                                            latitude: res.data.pointData[customer].GpsY,
-                                        })
-                                    }
-                                    Polylines.push(
-                                        <Polyline
-                                            path={firstPath}
-                                            extData={{ routeIndex: index }}
-                                            style={{
-                                                geodesic: true,
-                                                borderWeight: 3,
-                                                strokeColor: colors[index % colors.length],
-                                                strokeOpacity: 0.9,
-                                                strokeWeight: 1,
-                                                strokeStyle: "solid",
-                                                lineJoin: 'round',
-                                                lineCap: 'round',
-                                            }}
-                                            index={index}
-                                            events={this.lineEvents}
-                                        />
-                                    );
-
-                                    if (d.arrayTwice) {
-                                        let secondPath = [];
-                                        for (let customer of d.arrayTwice) {
-                                            secondPath.push({
-                                                longitude: res.data.pointData[customer].GpsX,
-                                                latitude: res.data.pointData[customer].GpsY,
-                                            })
-                                        }
-                                        Polylines.push(
-                                            <Polyline
-                                                path={secondPath}
-                                                extData={{ routeIndex: index }}
-                                                style={{
-                                                    geodesic: true,
-                                                    borderWeight: 3,
-                                                    strokeColor: colors[index % colors.length],
-                                                    strokeOpacity: 0.9,
-                                                    strokeWeight: 1,
-                                                    strokeStyle: "dashed",
-                                                    lineJoin: 'round',
-                                                    lineCap: 'round',
-                                                }}
-                                                index={index}
-                                                events={this.lineEvents}
-                                            />
-                                        );
-                                    }
-                                })
-                                this.setState({
-                                    vrpData: JSON.parse(JSON.stringify(res.data)),
-                                    collapseActiveKey: ['result'],
-                                    markers: markers,
-                                    Polylines: Polylines,
-                                    infoWindowVisible: false,
-                                    routeActiveKey: ['route0']
-                                }, () => {
-                                    // console.log(this.mapElement)
-                                    this.mapElement.setFitView();
-                                });
-                                // this.props.form.resetFields();
-                                message.success("计算完成！");
-                            })
-                        } else {
-                            message.error('发生错误：' + res.data.fail);
-                        }
-                        this.setState({
-                            loading: false,
-                        });
-                    })
-                    .catch(e => {
-                        if (e.response) {
-                            //请求已发出，服务器返回状态码不是2xx。
-                            console.info(e.response.data);
-                            console.info(e.response.status);
-                            console.info(e.response.headers);
-                        } else if (e.request) {
-                            // 请求已发出，但没有收到响应
-                            // e.request 在浏览器里是一个XMLHttpRequest实例，
-                            // 在node中是一个http.ClientRequest实例
-                            console.info(e.request);
-                        } else {
-                            //发送请求时异常，捕捉到错误
-                            console.info("error", e.message);
-                        }
-                        console.info(e.config);
-                    });
-            }
+        // can use data-binding to set
+        // important! notify form to detect changes
+        form.setFieldsValue({
+            keys: nextKeys,
         });
     };
 
@@ -566,35 +881,6 @@ class compute extends Component {
         });
     };
 
-    addCarType = () => {
-        const { form } = this.props;
-        let { carTypeIndex } = this.state;
-        // can use data-binding to get
-        const keys = form.getFieldValue('keys');
-        const nextKeys = keys.concat(carTypeIndex);
-        this.setState({
-            carTypeIndex: carTypeIndex + 1
-        })
-        // can use data-binding to set
-        // important! notify form to detect changes
-        form.setFieldsValue({
-            keys: nextKeys,
-        });
-    };
-
-    resetForm = () => {
-        this.props.form.resetFields();
-        this.setState({
-            carTypeIndex: 1,
-        }, () => {
-            this.props.form.setFieldsValue({
-                keys: [0],
-            }, () => {
-                this.child.reset();
-            });
-        });
-
-    };
 
     carTypeValidator = (rule, value, callback) => {
         let limitWeight = parseInt(value.limitWeight);
@@ -612,171 +898,26 @@ class compute extends Component {
         callback();
     }
 
-    onRef = (ref) => {
-        this.child = ref
-    }
-
-    openInfoWindow = (customer) => {
+    resetForm = () => {
+        this.props.form.resetFields();
         this.setState({
-            infoWindowVisible: true,
-            infoWindowCustomer: customer,
-        })
-    }
-
-    closeInfoWindow = () => {
-        this.setState({
-            infoWindowVisible: false
-        })
-    }
-
-    markersRender = (extData) => {
-        let customer = extData.customer;
-        let { routeOfEveryCustomer } = this.state.vrpData;
-        let { colors } = this.state;
-        if (customer == this.state.vrpData.center) {
-            return <IconFont type={'iconxing'} style={{ fontSize: 30 }} />
-        } else {
-            return (
-                <div style={{
-                    width: 12,
-                    height: 12,
-                    backgroundColor: routeOfEveryCustomer === undefined ?
-                        '#333333' : colors[routeOfEveryCustomer[customer] % colors.length],
-                    opacity: 0.7,
-                    borderRadius: '50%'
-                }} />
-            )
-        }
-    }
-
-    onlyPrintPoint = (exampleName) => {
-        getPointDataApi(exampleName)
-            .then(res => {
-                if (!res.data.fail) {
-                    let markers = [];
-                    for (let customer in res.data.pointData) {
-                        markers.push({
-                            position: {
-                                longitude: res.data.pointData[customer].GpsX,
-                                latitude: res.data.pointData[customer].GpsY
-                            },
-                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -5, y: -5 },
-                            zIndex: customer == res.data.center ? 1000 : 100,
-                            // 这个属性就可以用来确定点击的是哪个坐标点
-                            customer: customer
-                        })
-                    }
-                    this.setState({
-                        vrpData: JSON.parse(JSON.stringify(res.data)),
-                        infoWindowVisible: false,
-                        infoWindowCustomer: '',
-                        markers: markers,
-                        Polylines: [],
-                        polylinesVisible: []
-                    }, () => { this.mapElement.setFitView(); })
-                } else {
-                    message.error('发生错误：' + res.data.fail);
-                }
-            })
-            .catch(e => {
-                if (e.response) {
-                    //请求已发出，服务器返回状态码不是2xx。
-                    console.info(e.response.data);
-                    console.info(e.response.status);
-                    console.info(e.response.headers);
-                } else if (e.request) {
-                    // 请求已发出，但没有收到响应
-                    // e.request 在浏览器里是一个XMLHttpRequest实例，
-                    // 在node中是一个http.ClientRequest实例
-                    console.info(e.request);
-                } else {
-                    //发送请求时异常，捕捉到错误
-                    console.info("error", e.message);
-                }
-                console.info(e.config);
-            });
-    }
-
-    useClusterOnChange = (checked) => {
-        this.setState({
-            useClusterChecked: checked,
-            useClusterLoading: true
-        })
-        setTimeout(() => {
-            this.setState({
-                useClusterLoading: false
-            })
-        }, 1000);
-    }
-
-    singleRouteOnClick = (e, index) => {
-        e.stopPropagation();
-        let { polylinesVisible } = this.state;
-        polylinesVisible[index] = e.target.checked;
-        this.setState({
-            polylinesVisible: polylinesVisible,
-            showOneRouteIndex: -1
-        });
-    }
-
-    onlyOneRouteOnClick = (e, index) => {
-        e.stopPropagation();
-        let { polylinesVisible } = this.state;
-        let checked = e.target.checked;
-
-        if (checked) {
-            for (let i = 0; i < polylinesVisible.length; i++) {
-                polylinesVisible[i] = false;
-            }
-            polylinesVisible[index] = true;
-            this.setState({
-                showOneRouteIndex: index,
-                polylinesVisible: polylinesVisible,
-            })
-        } else {
-            for (let i = 0; i < polylinesVisible.length; i++) {
-                polylinesVisible[i] = true;
-            }
-            this.setState({
-                showOneRouteIndex: -1,
-                polylinesVisible: polylinesVisible
-            })
-        }
-    }
-
-    linkRoute = (routeIndex) => {
-        this.setState({
-            routeActiveKey: ['route' + routeIndex]
+            carTypeIndex: 1,
         }, () => {
-            setTimeout(() => {
-                let routeDom = document.getElementById('route' + routeIndex);
-                console.log(this.getElementTop(routeDom, document.getElementById('infoWindow')))
-                document.getElementById('infoWindow').scrollTo({
-                    top: this.getElementTop(routeDom, document.getElementById('infoWindow')),
-                    behavior: "smooth"
-                })
-            }, 300)
-        })
-    }
+            this.props.form.setFieldsValue({
+                keys: [0],
+            }, () => {
+                this.childInput.reset();
+            });
+        });
 
-    getElementTop = (element, rootElement) => {
-        var actualTop = element.offsetTop
-        var current = element.offsetParent
+    };
 
-        while (current !== rootElement) {
-            if (current === null) break;
-            actualTop += current.offsetTop
-            current = current.offsetParent
-        }
-        return actualTop
+    onRefInput = (ref) => {
+        this.childInput = ref
     }
 
     render() {
-        const { loading, vrpData, exampleNameArr, collapseActiveKey,
-            showOneRouteIndex, routeActiveKey } = this.state;
-        const { amapkey, version, plugins, zoom, center, mapStyle, features,
-            infoWindowVisible, infoWindowCustomer, useClusterChecked,
-            useClusterLoading, markers, Polylines, polylinesVisible, } = this.state;
+        const { loading, that, exampleNameArr } = this.state;
         const { getFieldDecorator, getFieldValue } = this.props.form;
 
         const formItemLayout = {
@@ -813,7 +954,7 @@ class compute extends Component {
                     }],
                     validateTrigger: 'onSubmit'
                 })(
-                    <InputCarType onRef={this.onRef} width={keys.length === 1 ? '100%' : '254px'} />
+                    <InputCarType onRef={this.onRefInput} width={keys.length === 1 ? '100%' : '254px'} />
                 )}
                 {keys.length > 1 ? (
                     <Icon
@@ -824,6 +965,198 @@ class compute extends Component {
                 ) : null}
             </Form.Item>
         ));
+
+        return (
+            <Form onSubmit={that.handleSubmit}>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label='用例名称'>
+                    {getFieldDecorator("baseSrc", {
+                        rules: [{
+                            required: true,
+                            message: "请选择用例名称!"
+                        }]
+                    })(
+                        <Select
+                            style={{ width: '100%' }}
+                            onChange={that.onlyPrintPoint}
+                            placeholder="选择用例名称">
+                            {exampleOptions}
+                        </Select>
+                    )}
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label="限制工作时间"
+                    help='单位：小时'>
+                    {getFieldDecorator("limitTime", {
+                        rules: [{
+                            required: true,
+                            message: "请输入限制工作时间"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={24} step={0.1} />
+                    )}
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label="限制行驶路程"
+                    help='单位：公里'>
+                    {getFieldDecorator("limitDistance", {
+                        rules: [{
+                            required: true,
+                            message: "请输入限制行驶路程"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={1000} />
+                    )}
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label="平衡指数"
+                    help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量满足平衡条件，结果不确保在给定条件范围内</div>}>
+                    {getFieldDecorator("balancePlan", {
+                        rules: [{
+                            required: true,
+                            message: "请输入时间平衡指数"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
+                    )}
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label="二次装载时间"
+                    help='单位：分钟'>
+                    {getFieldDecorator("twiceLoadingTime", {
+                        rules: [{
+                            required: true,
+                            message: "请输入二次装载时间"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
+                    )}
+                </Form.Item>
+                {carTypeFormItems}
+                <Form.Item
+                    {...formItemLayoutWithOutLabel}
+                    style={{ marginBottom: 12, marginLeft: -12 }}>
+                    <Button type="dashed" onClick={this.addCarType} style={{ width: '100%' }}>
+                        <Icon type="plus" /> 添加车型
+                    </Button>
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    style={formStyle}
+                    label='SPFA算法'
+                    help={<div>若距离和时间矩阵足够完整，可不选。<br />选择后适当延长计算时间</div>}>
+                    {getFieldDecorator("spfa", {
+                        rules: [{
+                            required: true,
+                            message: "请选择是否使用SPFA算法!"
+                        }]
+                    })(
+                        <Select
+                            style={{ width: '100%' }}
+                            placeholder="是否使用SPFA算法">
+                            <Option value={true} key={1}>使用</Option>
+                            <Option value={false} key={2}>不使用</Option>
+                        </Select>
+                    )}
+                </Form.Item>
+
+                <Row gutter={16} style={{ marginTop: 24 }}>
+                    <Col span={12}>
+                        <Button
+                            style={{ width: '100%' }}
+                            size='large'
+                            type="primary"
+                            htmlType="submit"
+                            loading={loading} >提交</Button>
+                    </Col>
+                    <Col span={12}>
+                        <Button
+                            style={{ width: '100%' }}
+                            onClick={this.resetForm}
+                            disabled={loading}
+                            size='large' >重置</Button>
+                    </Col>
+                </Row>
+            </Form>
+        )
+    }
+}
+const UploadForm = Form.create()(uploadForm);
+
+class ResultPanel extends Component {
+    constructor(props) {
+        super(props);
+        this.props.onRef(this);
+        this.state = {
+            vrpData: props.vrpData,
+            that: props.that,
+            showOneRouteIndex: props.showOneRouteIndex,
+            routeActiveKey: ['route0'],
+            polylinesVisible: props.polylinesVisible,
+            colors: props.colors
+        }
+    }
+
+    static getDerivedStateFromProps(nextProps, preState) {
+        return {
+            vrpData: nextProps.vrpData,
+            showOneRouteIndex: nextProps.showOneRouteIndex,
+            polylinesVisible: nextProps.polylinesVisible
+        }
+    }
+
+    routeCollapseOnChange = (key) => {
+        this.setState({
+            routeActiveKey: key
+        })
+    }
+
+    linkRoute = (routeIndex) => {
+        let timeout = null;
+        let { routeActiveKey } = this.state;
+        if (routeActiveKey.indexOf('route' + routeIndex) == -1) {
+            routeActiveKey.push('route' + routeIndex);
+        }
+        this.setState({
+            routeActiveKey
+        }, () => {
+            if (timeout) clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                let routeDom = document.getElementById('route' + routeIndex);
+                // console.log(this.getElementTop(routeDom, document.getElementById('infoWindow')))
+                document.getElementById('infoWindow').scrollTo({
+                    top: this.getElementTop(routeDom, document.getElementById('infoWindow')),
+                    behavior: "smooth"
+                })
+            }, 800);
+        })
+    }
+
+    getElementTop = (element, rootElement) => {
+        var actualTop = element.offsetTop
+        var current = element.offsetParent
+
+        while (current !== rootElement) {
+            if (current === null) break;
+            actualTop += current.offsetTop
+            current = current.offsetParent
+        }
+        return actualTop;
+    }
+
+    render() {
+        const { vrpData, showOneRouteIndex, polylinesVisible, that,
+            colors, routeActiveKey } = this.state;
 
         const staticData = [{
             title: '总车辆数',
@@ -881,7 +1214,8 @@ class compute extends Component {
                     <span style={{ display: 'inline-block' }}>
                         {index2 == 0 ? null : <span>-></span>}
                         <Tag color='blue' style={{ margin: 4 }}>
-                            <a style={{ color: '#1890ff' }} onClick={() => this.openInfoWindow(d2)}>{d2}</a>
+                            <a style={{ color: '#1890ff' }}
+                                onClick={() => that.openInfoWindow(d2)}>{d2}</a>
                         </Tag>
                     </span>
                 )
@@ -904,22 +1238,34 @@ class compute extends Component {
                         <span style={{ display: 'inline-block' }}>
                             {index2 == 0 ? null : <span>-></span>}
                             <Tag color='purple' style={{ margin: 4 }}>
-                                <a style={{ color: '#722ed1' }} onClick={() => this.openInfoWindow(d2)}>{d2}</a>
+                                <a style={{ color: '#722ed1' }}
+                                    onClick={() => that.openInfoWindow(d2)}>{d2}</a>
                             </Tag>
                         </span>
                     )
                 }
 
                 const extra = (
-                    <div>
+                    <Fragment>
+                        <div
+                            style={{
+                                display: 'inline-block',
+                                position: 'absolute',
+                                width: 12,
+                                height: 12,
+                                marginTop: 5,
+                                left: 100,
+                                background: colors[index % colors.length],
+                                borderRadius: '50%',
+                                opacity: 0.8,
+                            }} />
                         <Checkbox
-                            onClick={(e) => this.singleRouteOnClick(e, index)}
+                            onClick={(e) => that.singleRouteOnClick(e, index)}
                             checked={polylinesVisible[index]}>展示路线</Checkbox>
                         <Checkbox
-                            onClick={(e) => this.onlyOneRouteOnClick(e, index)}
+                            onClick={(e) => that.onlyOneRouteOnClick(e, index)}
                             checked={showOneRouteIndex === index}>只看这条</Checkbox>
-                    </div>
-
+                    </Fragment>
                 )
 
                 return (
@@ -1004,320 +1350,47 @@ class compute extends Component {
             });
         }
 
-        let showedPolylines = Polylines.map((d) => {
-            let index = d.props.index;
-            d.props.visible = polylinesVisible[index];
-            return d;
-        })
-
-        let showedMarkers;
-        if (vrpData.routeOfEveryCustomer === undefined) {
-            showedMarkers = markers;
-        } else {
-            showedMarkers = markers.map((d) => {
-                if (d.customer === vrpData.center) {
-                    d.visible = true;
-                    return d;
-                } else {
-                    let index = vrpData.routeOfEveryCustomer[d.customer];
-                    d.visible = polylinesVisible[index];
-                    return d;
-                }
-            })
-        }
-
-        return (
-            <div style={{ height: '100%', paddingLeft: 430 }}>
-                <div
-                    id='infoWindow'
-                    className='infoWindow'
-                    span={6}
-                    style={{ height: '100%', overflow: 'auto', width: 430, marginLeft: '-430px', float: 'left' }}>
-                    <Collapse
-                        defaultActiveKey={collapseActiveKey}
-                        activeKey={collapseActiveKey}
-                        onChange={this.CollapseOnChange}>
-                        <Panel id='form' header="条件提交表单" key="form">
-                            <Form onSubmit={this.handleSubmit}>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label='用例名称'>
-                                    {getFieldDecorator("baseSrc", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请选择用例名称!"
-                                        }]
-                                    })(
-                                        <Select
-                                            style={{ width: '100%' }}
-                                            onChange={this.onlyPrintPoint}
-                                            placeholder="选择用例名称">
-                                            {exampleOptions}
-                                        </Select>
-                                    )}
-                                </Form.Item>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label="限制工作时间"
-                                    help='单位：小时'>
-                                    {getFieldDecorator("limitTime", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请输入限制工作时间"
-                                        }]
-                                    })(
-                                        <InputNumber style={{ width: '100%' }} min={0} max={24} step={0.1} />
-                                    )}
-                                </Form.Item>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label="限制行驶路程"
-                                    help='单位：公里'>
-                                    {getFieldDecorator("limitDistance", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请输入限制行驶路程"
-                                        }]
-                                    })(
-                                        <InputNumber style={{ width: '100%' }} min={0} max={1000} />
-                                    )}
-                                </Form.Item>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label="平衡指数"
-                                    help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量满足平衡条件，结果不确保在给定条件范围内</div>}>
-                                    {getFieldDecorator("balancePlan", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请输入时间平衡指数"
-                                        }]
-                                    })(
-                                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
-                                    )}
-                                </Form.Item>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label="二次装载时间"
-                                    help='单位：分钟'>
-                                    {getFieldDecorator("twiceLoadingTime", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请输入二次装载时间"
-                                        }]
-                                    })(
-                                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
-                                    )}
-                                </Form.Item>
-                                {carTypeFormItems}
-                                <Form.Item
-                                    {...formItemLayoutWithOutLabel}
-                                    style={{ marginBottom: 12, marginLeft: -12 }}>
-                                    <Button type="dashed" onClick={this.addCarType} style={{ width: '100%' }}>
-                                        <Icon type="plus" /> 添加车型
-                                    </Button>
-                                </Form.Item>
-                                <Form.Item
-                                    {...formItemLayout}
-                                    style={formStyle}
-                                    label='SPFA算法'
-                                    help={<div>若距离和时间矩阵足够完整，可不选。<br />选择后适当延长计算时间</div>}>
-                                    {getFieldDecorator("spfa", {
-                                        rules: [{
-                                            required: true,
-                                            message: "请选择是否使用SPFA算法!"
-                                        }]
-                                    })(
-                                        <Select
-                                            style={{ width: '100%' }}
-                                            placeholder="是否使用SPFA算法">
-                                            <Option value={true} key={1}>使用</Option>
-                                            <Option value={false} key={2}>不使用</Option>
-                                        </Select>
-                                    )}
-                                </Form.Item>
-
-                                <Row gutter={16} style={{ marginTop: 24 }}>
-                                    <Col span={12}>
-                                        <Button
-                                            style={{ width: '100%' }}
-                                            size='large'
-                                            type="primary"
-                                            htmlType="submit"
-                                            loading={loading} >提交</Button>
-                                    </Col>
-                                    <Col span={12}>
-                                        <Button
-                                            style={{ width: '100%' }}
-                                            onClick={this.resetForm}
-                                            disabled={loading}
-                                            size='large' >重置</Button>
-                                    </Col>
-                                </Row>
-                            </Form>
-                        </Panel>
-                        <Panel id='result' header="数据结果" key="result">
-                            <Spin spinning={loading} tip="后台正在计算结果...">
-                                {vrpData.route == undefined ? <Empty /> :
-                                    <div>
-                                        <Divider>基础数据</Divider>
-                                        <List
-                                            grid={{ gutter: 16, column: 2 }}
-                                            dataSource={staticData}
-                                            renderItem={item => (
-                                                <List.Item>
-                                                    <Card title={item.title} size='small'>{item.value}</Card>
-                                                </List.Item>
-                                            )} />
-                                        <Steps direction="vertical" size='small' current={6}>
-                                            <Step title="读取数据" description={'花费时间 ' + (vrpData.timeInitData / 1000) + ' 秒'} />
-                                            <Step title="考虑载重限制的初始化集群计算" description={'花费时间 ' + (vrpData.timeInitGroup / 1000) + ' 秒'} />
-                                            <Step title="考虑时间限制的计算" description={'花费时间 ' + (vrpData.timeGetInitLines / 1000) + ' 秒'} />
-                                            <Step title="考虑二次运输的计算" description={'花费时间 ' + (vrpData.timeTwiceLine / 1000) + ' 秒'} />
-                                            <Step title="考虑用时平衡的计算" description={'花费时间 ' + (vrpData.timeBalance / 1000) + ' 秒'} />
-                                            <Step title="完成计算" description={'本算法共花费时间 ' + (vrpData.timeAllSteps / 1000) + ' 秒'} />
-                                        </Steps>
-                                        <Divider>车辆使用情况</Divider>
-                                        <List
-                                            grid={{ gutter: 16, column: 2 }}
-                                            dataSource={vrpData.carType}
-                                            renderItem={item => (
-                                                <List.Item>
-                                                    <Card title={'载重量：' + item.weight} size='small'>
-                                                        {'使用 ' + item.usedNum + ' 辆 / 提供 ' + item.num + ' 辆'}
-                                                    </Card>
-                                                </List.Item>
-                                            )} />
-                                        <Divider>路线详情</Divider>
-                                        <Collapse
-                                            defaultActiveKey={['route0']}
-                                            activeKey={routeActiveKey}
-                                            onChange={this.routeCollapseOnChange}
-                                            destroyInactivePanel={true}>
-                                            {routeCollapse}
-                                        </Collapse>
-                                    </div>
-                                }
-                            </Spin>
-                        </Panel>
-                    </Collapse>
-                </div>
-                <div style={{ height: '100%', float: 'left', width: '100%', position: 'relative' }}>
-                    <Spin
-                        spinning={loading}
-                        size='large'
-                        wrapperClassName={'spinWrapper'}
-                        tip="后台正在计算结果..."
-                        style={{ top: '50%', left: '50%', transform: 'translate(-50%,-50%)', position: 'absolute' }}>
-                        <Map
-                            amapkey={amapkey}
-                            version={version}
-                            plugins={plugins}
-                            zoom={zoom}
-                            center={center}
-                            mapStyle={mapStyle}
-                            features={features}
-                            events={this.mapEvents}
-                        >
-                            <Tooltip title="可以提高性能，减少地图卡顿。">
-                                <AntdSwitch
-                                    style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }}
-                                    onChange={this.useClusterOnChange}
-                                    loading={useClusterLoading}
-                                    checkedChildren="聚合坐标点开"
-                                    unCheckedChildren="聚合坐标点关"
-                                    checked={useClusterChecked} />
-                            </Tooltip>
-                            <Markers
-                                markers={showedMarkers}
-                                useCluster={useClusterChecked}
-                                events={this.markersEvents}
-                                render={this.markersRender}
-                            />
-                            {showedPolylines}
-                            <InfoWindow
-                                position={{
-                                    longitude: JSON.stringify(vrpData) !== '{}' && infoWindowCustomer !== '' ?
-                                        vrpData.pointData[infoWindowCustomer].GpsX : 120,
-                                    latitude: JSON.stringify(vrpData) !== '{}' && infoWindowCustomer !== '' ?
-                                        vrpData.pointData[infoWindowCustomer].GpsY : 30
-                                }}
-                                visible={infoWindowVisible}
-                                autoMove
-                                events={this.infoWindowEvents}
-                                closeWhenClickMap={true}
-                                isCustom>
-                                {infoWindowCustomer === vrpData.center ?
-                                    <Row gutter={12} style={{ width: 220 }}>
-                                        <Col span={24} style={{ marginBottom: 12 }}>
-                                            <Statistic
-                                                title={<span style={{ fontSize: '1.5em' }}>配送中心</span>}
-                                                value={infoWindowVisible ? infoWindowCustomer : null}
-                                                groupSeparator='' />
-                                        </Col>
-                                        <Col span={24} style={{ marginTop: 12 }}>
-                                            <Button
-                                                block
-                                                style={{
-                                                    color: '#ff7875',
-                                                    border: '1px solid #ff7875',
-                                                }}
-                                                onClick={() => this.closeInfoWindow()}>关闭窗口</Button>
-                                        </Col>
-                                    </Row>
-                                    :
-                                    <Row gutter={12} style={{ width: 220 }}>
-                                        <Col span={24} style={{ marginBottom: 12 }}>
-                                            <Statistic
-                                                title={<span style={{ fontSize: '1.5em' }}>客户名称</span>}
-                                                value={infoWindowVisible ? infoWindowCustomer : null}
-                                                groupSeparator='' />
-                                        </Col>
-                                        <Col span={12}>
-                                            <Statistic
-                                                title="所需货物数量"
-                                                value={infoWindowVisible ? vrpData.pointData[infoWindowCustomer].weight : null}
-                                                precision={2} />
-                                        </Col>
-                                        <Col span={12}>
-                                            <Statistic
-                                                title="服务时间"
-                                                suffix='分钟'
-                                                value={infoWindowVisible ? (vrpData.pointData[infoWindowCustomer].waitTime / 60).toFixed(2) : null} />
-                                        </Col>
-                                        {vrpData.routeOfEveryCustomer !== undefined ?
-                                            <Col span={24} style={{ marginTop: 12 }}>
-                                                <Button
-                                                    block
-                                                    type="primary"
-                                                    onClick={() =>
-                                                        this.linkRoute(vrpData.routeOfEveryCustomer[infoWindowCustomer])}>查看路线详情</Button>
-                                            </Col> : null
-                                        }
-                                        <Col span={24} style={{ marginTop: 12 }}>
-                                            <Button
-                                                block
-                                                style={{
-                                                    color: '#ff7875',
-                                                    border: '1px solid #ff7875',
-                                                }}
-                                                onClick={() => this.closeInfoWindow()}>关闭窗口</Button>
-                                        </Col>
-                                    </Row>
-                                }
-                            </InfoWindow>
-                        </Map>
-                    </Spin>
-                </div>
-            </div>
-        );
+        return vrpData.route == undefined ? <Empty /> :
+            <Fragment>
+                <Divider>基础数据</Divider>
+                <List
+                    grid={{ gutter: 16, column: 2 }}
+                    dataSource={staticData}
+                    renderItem={item => (
+                        <List.Item>
+                            <Card title={item.title} size='small'>{item.value}</Card>
+                        </List.Item>
+                    )} />
+                <Steps direction="vertical" size='small' current={6}>
+                    <Step title="读取数据" description={'花费时间 ' + (vrpData.timeInitData / 1000) + ' 秒'} />
+                    <Step title="考虑载重限制的初始化集群计算" description={'花费时间 ' + (vrpData.timeInitGroup / 1000) + ' 秒'} />
+                    <Step title="考虑时间限制的计算" description={'花费时间 ' + (vrpData.timeGetInitLines / 1000) + ' 秒'} />
+                    <Step title="考虑二次运输的计算" description={'花费时间 ' + (vrpData.timeTwiceLine / 1000) + ' 秒'} />
+                    <Step title="考虑用时平衡的计算" description={'花费时间 ' + (vrpData.timeBalance / 1000) + ' 秒'} />
+                    <Step title="完成计算" description={'本算法共花费时间 ' + (vrpData.timeAllSteps / 1000) + ' 秒'} />
+                </Steps>
+                <Divider>车辆使用情况</Divider>
+                <List
+                    grid={{ gutter: 16, column: 2 }}
+                    dataSource={vrpData.carType}
+                    renderItem={item => (
+                        <List.Item>
+                            <Card title={'载重量：' + item.weight} size='small'>
+                                {'使用 ' + item.usedNum + ' 辆 / 提供 ' + item.num + ' 辆'}
+                            </Card>
+                        </List.Item>
+                    )} />
+                <Divider>路线详情</Divider>
+                <Collapse
+                    defaultActiveKey={['route0']}
+                    activeKey={routeActiveKey}
+                    onChange={this.routeCollapseOnChange}
+                    destroyInactivePanel>
+                    {routeCollapse}
+                </Collapse>
+            </Fragment>
     }
 }
-const Compute = Form.create()(compute);
 
 class InputCarType extends Component {
     constructor(props) {
@@ -1394,29 +1467,283 @@ class InputCarType extends Component {
                     <Input
                         onChange={(e) => this.limitWeightChange(e.target.value)}
                         value={limitWeight}
-                        placeholder="载重量"
-                    />
+                        placeholder="载重量" />
                 </Col>
                 <Col span={8} style={{ width: '31.5%' }}>
                     <Input
                         onChange={(e) => this.costChange(e.target.value)}
                         value={cost}
-                        placeholder="单辆成本"
-                    />
+                        placeholder="单辆成本" />
                 </Col>
                 <Col span={8} style={{ width: '31.5%' }}>
                     <Input
                         onChange={(e) => this.carNumChange(e.target.value)}
                         value={carNum}
-                        placeholder="车辆数"
-                    />
+                        placeholder="车辆数" />
                 </Col>
             </Row>
         )
     }
 }
 
+class CustomMap extends Component {
+    constructor(props) {
+        super(props);
+        this.props.onRef(this);
+        this.state = {
+            vrpData: props.vrpData,
+            that: props.that,
+            exampleName: props.exampleName,
 
+            //map相关
+            amapkey: '3d5dee6d42e340887ff3e61239126a34',
+            version: '1.4.15',
+            plugins: [
+                'Scale',
+                'OverView',
+                // 'ControlBar', // v1.1.0 新增
+                { name: 'ToolBar', }
+            ],
+            zoom: 14,
+            center: [116.395577, 39.892257],
+            mapStyle: 'light',
+            features: ['bg', 'road', 'building'],
+
+            infoWindowVisible: false,
+            infoWindowCustomer: '',
+            markers: props.markers,
+            colors: props.colors,
+            Polylines: props.Polylines,
+            PolylinesTwice: props.PolylinesTwice,
+            useClusterChecked: true,
+
+            lastInfoWindowCustomer: '',
+        };
+        this.mapEvents = {
+            created: (e) => {
+                this.mapElement = e;
+                console.log('mapElement', e)
+            }
+        }
+        this.markersEvents = {
+            click: (MapsOption, marker) => {
+                let extData = marker.getExtData();
+                this.openInfoWindow(extData.customer);
+            },
+            // created: (allMarkers) => {
+            //     console.log('All Markers Instance Are Below');
+            //     console.log(allMarkers);
+            //     this.allMarkers = allMarkers;
+            // },
+        }
+        this.lineEvents = {
+            click: (e) => {
+                let routeIndex = e.target.w.extData.routeIndex;
+                props.that.linkRoute(routeIndex);
+            },
+        }
+        this.infoWindowEvents = {
+            created: (iw) => { console.log(iw) },
+        }
+    }
+
+    componentWillReceiveProps(nextProps) {
+        let { lastInfoWindowCustomer } = this.state;
+        if (nextProps.exampleName !== this.state.exampleName) {
+            lastInfoWindowCustomer = '';
+        }
+        this.setState({
+            vrpData: nextProps.vrpData,
+            exampleName: nextProps.exampleName,
+            markers: [...nextProps.markers],
+            Polylines: nextProps.Polylines,
+            PolylinesTwice: nextProps.PolylinesTwice,
+            lastInfoWindowCustomer,
+        }, () => { });
+    }
+
+    // shouldComponentUpdate(nextProps, nextState) {
+    //     console.log(12345)
+    //     if (nextState.reRender) {
+    //         this.setState({ reRender: false }, () => {
+    //             return true;
+    //         })
+    //     } else {
+    //         return false;
+    //     }
+    // }
+
+    useClusterOnChange = (checked) => {
+        this.setState({
+            useClusterChecked: checked,
+        })
+    }
+
+    markersRender = (extData) => {
+        let customer = extData.customer;
+        let visible = extData.visible;
+        let { routeOfEveryCustomer } = this.state.vrpData;
+        let { colors } = this.state;
+        if (customer === this.state.vrpData.center) {
+            return <IconFont type={'iconxing'} style={{ fontSize: 30 }} />
+        } else if (!visible) {
+            return null;
+        } else {
+            return (
+                <div
+                    style={{
+                        width: 12,
+                        height: 12,
+                        backgroundColor: routeOfEveryCustomer === undefined ?
+                            '#1890ff' : colors[routeOfEveryCustomer[customer] % colors.length],
+                        opacity: 0.7,
+                        display: visible ? 'block' : 'none',
+                        borderRadius: '50%',
+                        border: '0.5px dashed'
+                    }} />
+            )
+        }
+    }
+
+    openInfoWindow = (customer) => {
+        this.setState({
+            infoWindowVisible: true,
+            infoWindowCustomer: customer,
+        })
+    }
+
+    closeInfoWindow = () => {
+        let { infoWindowCustomer } = this.state;
+        this.setState({
+            infoWindowCustomer: '',
+            infoWindowVisible: false,
+            lastInfoWindowCustomer: infoWindowCustomer
+        })
+    }
+
+    render() {
+        // console.log('render')
+        const { vrpData, that } = this.state;
+        const { amapkey, version, plugins, zoom, center, mapStyle, features } = this.state;
+        const { infoWindowVisible, infoWindowCustomer, lastInfoWindowCustomer, useClusterChecked,
+            markers, Polylines, PolylinesTwice, } = this.state;
+
+        let InfoWindowX, InfoWindowY;
+        if (JSON.stringify(vrpData) === '{}') {
+            InfoWindowX = 120;
+            InfoWindowY = 30;
+        } else {
+            if (infoWindowCustomer !== '') {
+                InfoWindowX = vrpData.pointData[infoWindowCustomer].GpsX;
+                InfoWindowY = vrpData.pointData[infoWindowCustomer].GpsY;
+            } else if (lastInfoWindowCustomer === '') {
+                InfoWindowX = vrpData.pointData[vrpData.center].GpsX;
+                InfoWindowY = vrpData.pointData[vrpData.center].GpsY;
+            } else {
+                InfoWindowX = vrpData.pointData[lastInfoWindowCustomer].GpsX;
+                InfoWindowY = vrpData.pointData[lastInfoWindowCustomer].GpsY;
+            }
+        }
+
+        // console.log(markers)
+
+        return (
+            <Map
+                amapkey={amapkey}
+                version={version}
+                zoom={zoom}
+                center={center}
+                plugins={plugins}
+                mapStyle={mapStyle}
+                features={features}
+                events={this.mapEvents}>
+                <Tooltip title="可以提高性能，减少地图卡顿。">
+                    <AntdSwitch
+                        style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }}
+                        onChange={this.useClusterOnChange}
+                        defaultChecked={true}
+                        checkedChildren="聚合坐标点开"
+                        unCheckedChildren="聚合坐标点关" />
+                </Tooltip>
+                <Markers
+                    markers={markers}
+                    render={this.markersRender}
+                    useCluster={useClusterChecked}
+                    events={this.markersEvents}
+                />
+                {Polylines}
+                {PolylinesTwice}
+                <InfoWindow
+                    position={{
+                        longitude: InfoWindowX,
+                        latitude: InfoWindowY
+                    }}
+                    visible={infoWindowVisible}
+                    events={this.infoWindowEvents}
+                    isCustom>
+                    {infoWindowCustomer === vrpData.center ?
+                        <Row gutter={12} style={{ width: 220 }}>
+                            <Col span={24} style={{ marginBottom: 12 }}>
+                                <Statistic
+                                    title={<span style={{ fontSize: '1.5em' }}>配送中心</span>}
+                                    value={infoWindowVisible ? infoWindowCustomer : null}
+                                    groupSeparator='' />
+                            </Col>
+                            <Col span={24} style={{ marginTop: 12 }}>
+                                <Button
+                                    block
+                                    style={{
+                                        color: '#ff7875',
+                                        border: '1px solid #ff7875',
+                                    }}
+                                    onClick={() => this.closeInfoWindow()}>关闭窗口</Button>
+                            </Col>
+                        </Row>
+                        :
+                        <Row gutter={12} style={{ width: 220 }}>
+                            <Col span={24} style={{ marginBottom: 12 }}>
+                                <Statistic
+                                    title={<span style={{ fontSize: '1.5em' }}>客户名称</span>}
+                                    value={infoWindowVisible ? infoWindowCustomer : null}
+                                    groupSeparator='' />
+                            </Col>
+                            <Col span={12}>
+                                <Statistic
+                                    title="所需货物数量"
+                                    value={infoWindowVisible ? vrpData.pointData[infoWindowCustomer].weight : null}
+                                    precision={2} />
+                            </Col>
+                            <Col span={12}>
+                                <Statistic
+                                    title="服务时间"
+                                    suffix='分钟'
+                                    value={infoWindowVisible ? (vrpData.pointData[infoWindowCustomer].waitTime / 60).toFixed(2) : null} />
+                            </Col>
+                            {vrpData.routeOfEveryCustomer !== undefined ?
+                                <Col span={24} style={{ marginTop: 12 }}>
+                                    <Button
+                                        block
+                                        type="primary"
+                                        onClick={() =>
+                                            that.linkRoute(vrpData.routeOfEveryCustomer[infoWindowCustomer])}>查看路线详情</Button>
+                                </Col> : null
+                            }
+                            <Col span={24} style={{ marginTop: 12 }}>
+                                <Button
+                                    block
+                                    style={{
+                                        color: '#ff7875',
+                                        border: '1px solid #ff7875',
+                                    }}
+                                    onClick={() => this.closeInfoWindow()}>关闭窗口</Button>
+                            </Col>
+                        </Row>
+                    }
+                </InfoWindow>
+            </Map>
+        )
+    }
+}
 
 
 
