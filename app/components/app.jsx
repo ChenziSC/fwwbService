@@ -1522,7 +1522,7 @@ class CustomMap extends Component {
         this.mapEvents = {
             created: (e) => {
                 this.mapElement = e;
-                console.log('mapElement', e)
+                // console.log('mapElement', e)
             }
         }
         this.markersEvents = {
@@ -1530,20 +1530,12 @@ class CustomMap extends Component {
                 let extData = marker.getExtData();
                 this.openInfoWindow(extData.customer);
             },
-            // created: (allMarkers) => {
-            //     console.log('All Markers Instance Are Below');
-            //     console.log(allMarkers);
-            //     this.allMarkers = allMarkers;
-            // },
         }
         this.lineEvents = {
             click: (e) => {
                 let routeIndex = e.target.w.extData.routeIndex;
                 props.that.linkRoute(routeIndex);
             },
-        }
-        this.infoWindowEvents = {
-            created: (iw) => { console.log(iw) },
         }
     }
 
@@ -1597,7 +1589,7 @@ class CustomMap extends Component {
                         backgroundColor: routeOfEveryCustomer === undefined ?
                             '#1890ff' : colors[routeOfEveryCustomer[customer] % colors.length],
                         opacity: 0.7,
-                        display: visible ? 'block' : 'none',
+                        display: 'block',
                         borderRadius: '50%',
                         border: '0.5px dashed'
                     }} />
@@ -1679,7 +1671,6 @@ class CustomMap extends Component {
                         latitude: InfoWindowY
                     }}
                     visible={infoWindowVisible}
-                    events={this.infoWindowEvents}
                     isCustom>
                     {infoWindowCustomer === vrpData.center ?
                         <Row gutter={12} style={{ width: 220 }}>
