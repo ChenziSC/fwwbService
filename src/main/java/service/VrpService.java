@@ -32,13 +32,14 @@ public class VrpService {
         vrpSolution vrpSolution = new vrpSolution();
 
         vrpSolution.setBaseSrc(src);
-        vrpSolution.setIsSPFA(vrp.getSpfa());
+        vrpSolution.setIsSPFA(vrp.isSpfa());
         vrpSolution.setLimitOption(
                 vrp.getLimitTime(),
                 vrp.getLimitDistance(),
                 vrp.getBalancePlan(),
                 vrp.getTwiceLoadingTime()
         );
+        vrpSolution.setLimitSteps(vrp.isTwiceStep(), vrp.isBalanceStep());
 
         vrp.sortCarArr();
         vrpSolution.setCarType(vrp.getCarArr());

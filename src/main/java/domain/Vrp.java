@@ -11,24 +11,16 @@ public class Vrp {
     double limitTime;
     double limitDistance;
     double balancePlan;// 能接受的最大平衡差距
-    double twiceLoadingTime;
+    double twiceLoadingTime = 0;
 
     boolean spfa;
+
+    boolean twiceStep;
+    boolean balanceStep;
 
     List<carType> carArr;
 
     public Vrp() {
-    }
-
-    public Vrp(String baseSrc, double limitTime, double limitDistance, double balancePlan,
-               double twiceLoadingTime, boolean spfa, List<carType> carArr) {
-        this.baseSrc = baseSrc;
-        this.limitTime = limitTime;
-        this.limitDistance = limitDistance;
-        this.balancePlan = balancePlan;
-        this.twiceLoadingTime = twiceLoadingTime;
-        this.spfa = spfa;
-        this.carArr = new ArrayList<>(carArr);
     }
 
     public void sortCarArr() {
@@ -86,12 +78,28 @@ public class Vrp {
         this.twiceLoadingTime = twiceLoadingTime;
     }
 
-    public boolean getSpfa() {
+    public boolean isSpfa() {
         return spfa;
     }
 
     public void setSpfa(boolean spfa) {
         this.spfa = spfa;
+    }
+
+    public boolean isTwiceStep() {
+        return twiceStep;
+    }
+
+    public void setTwiceStep(boolean twiceStep) {
+        this.twiceStep = twiceStep;
+    }
+
+    public boolean isBalanceStep() {
+        return balanceStep;
+    }
+
+    public void setBalanceStep(boolean balanceStep) {
+        this.balanceStep = balanceStep;
     }
 
     public List<carType> getCarArr() {

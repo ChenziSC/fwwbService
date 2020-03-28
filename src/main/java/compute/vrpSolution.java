@@ -47,6 +47,10 @@ public class vrpSolution {
     double balancePlan;// 能接受的最大平衡差距
     double twiceLoadingTime;
 
+    //限制步骤
+    boolean twiceStep;
+    boolean balanceStep;
+
     //结果
     Matrix matrixAll = new Matrix();
 
@@ -83,6 +87,11 @@ public class vrpSolution {
         this.limitDistance = limitDistance;
         this.balancePlan = balancePlan * 60.0;
         this.twiceLoadingTime = twiceLoadingTime * 60.0;
+    }
+
+    public void setLimitSteps(boolean twiceStep, boolean balanceStep) {
+        this.twiceStep = twiceStep;
+        this.balanceStep = balanceStep;
     }
 
 
@@ -1465,10 +1474,6 @@ public class vrpSolution {
     }
 
     HashSet<Integer> borrowOut(int dealIndex, HashSet<Integer> avaliableLines) {
-        if (dealIndex == 84) {
-            System.out.println(customerIds[matrixAll.matrix.get(dealIndex).get(0)]);
-        }
-
         if (avaliableLines.size() == 1) {//如果没有路线可以借出了，就新开一条路借出，借出离中心最近的点
             int size = matrixAll.matrix.size();
             List<Integer> newLine = new ArrayList<>();
@@ -2420,29 +2425,32 @@ public class vrpSolution {
 
         //---------------------------------------------------------------
 
-        System.out.println("------------------------------------------------");
-        long twiceLineStart = System.currentTimeMillis(); //获取开始时间
-        twiceLine();
-        fixLastLine();
-        long twiceLineEnd = System.currentTimeMillis(); //获取结束时间
-        timeTwiceLine = twiceLineEnd - twiceLineStart;
-        evaluate(matrixAll);
-        outputFinally(matrixAll);
-        System.out.println("考虑二次运输的计算用时：" + timeTwiceLine / 1000 + " s");
-        System.out.println("------------------------------------------------");
+        if (this.twiceStep) {
+            System.out.println("------------------------------------------------");
+            long twiceLineStart = System.currentTimeMillis(); //获取开始时间
+            twiceLine();
+            fixLastLine();
+            long twiceLineEnd = System.currentTimeMillis(); //获取结束时间
+            timeTwiceLine = twiceLineEnd - twiceLineStart;
+            evaluate(matrixAll);
+            outputFinally(matrixAll);
+            System.out.println("考虑二次运输的计算用时：" + timeTwiceLine / 1000 + " s");
+            System.out.println("------------------------------------------------");
+        }
 
         //---------------------------------------------------------------
 
-        System.out.println("------------------------------------------------");
-        long balanceStart = System.currentTimeMillis(); //获取开始时间
-        balance(matrixAll, 9999);
-        long balanceEnd = System.currentTimeMillis(); //获取开始时间
-        timeBalance = balanceEnd - balanceStart;
-        evaluate(matrixAll);
-        outputFinally(matrixAll);
-        System.out.println("考虑用时平衡的计算用时：" + timeBalance / 1000 + " s");
-        System.out.println("------------------------------------------------");
-
+        if (this.balanceStep) {
+            System.out.println("------------------------------------------------");
+            long balanceStart = System.currentTimeMillis(); //获取开始时间
+            balance(matrixAll, 9999);
+            long balanceEnd = System.currentTimeMillis(); //获取开始时间
+            timeBalance = balanceEnd - balanceStart;
+            evaluate(matrixAll);
+            outputFinally(matrixAll);
+            System.out.println("考虑用时平衡的计算用时：" + timeBalance / 1000 + " s");
+            System.out.println("------------------------------------------------");
+        }
 
         //---------------------------------------------------------------
 
@@ -2457,8 +2465,12 @@ public class vrpSolution {
         System.out.println("读取数据时间：" + timeInitData / 1000 + " s");
         System.out.println("考虑载重限制的初始化集群计算用时：" + timeInitGroup + " ms");
         System.out.println("考虑时间限制的计算用时：" + timeGetInitLines / 1000 + " s");
-        System.out.println("考虑二次运输的计算用时：" + timeTwiceLine / 1000 + " s");
-        System.out.println("考虑用时平衡(不减少车辆数)的计算用时：" + timeBalance / 1000 + " s");
+        if (this.twiceStep) {
+            System.out.println("考虑二次运输的计算用时：" + timeTwiceLine / 1000 + " s");
+        }
+        if (this.balanceStep) {
+            System.out.println("考虑用时平衡(不减少车辆数)的计算用时：" + timeBalance / 1000 + " s");
+        }
     }
 
     public JSONObject getVrpResult() {
@@ -2550,6 +2562,8 @@ public class vrpSolution {
         json.put("balance", df.format(matrixAll.balance / 60));
         json.put("isCarEnough", confirmCarNum());
         json.put("center", customerIds[0]);
+        json.put("twiceStep", this.twiceStep);
+        json.put("balanceStep", this.balanceStep);
 
         return json;
     }
