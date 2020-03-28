@@ -73,3 +73,47 @@
 .ant-spin-container {
     height: 100%;
 }
+
+@keyframes openWindow {
+    0% {
+        position: absolute;
+        transform: translateX(-100%);
+        z-index: 1;
+    }
+
+    100% {
+        transform: translateX(0);
+    }
+}
+
+@keyframes closeWindow {
+    0% {
+        position: relative;
+        transform: translateX(0);
+    }
+
+    100% {
+        position: absolute;
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes openWindowIcon {
+    from {
+        transform: translate(0, -50%);
+    }
+
+    to {
+        transform: translate(400px, -50%)
+    }
+}
+
+@keyframes closeWindowIcon {
+    from {
+        transform: translate(400px, -50%);
+    }
+
+    to {
+        transform: translate(0, -50%);
+    }
+}

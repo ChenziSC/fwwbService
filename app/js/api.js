@@ -13,7 +13,9 @@ export let getVrpResultApi = (values) => {
             balancePlan: values.balancePlan,
             twiceLoadingTime: values.twiceLoadingTime,
             spfa: values.spfa,
-            carArr: values.carType
+            carArr: values.carType,
+            twiceStep: values.twiceStep,
+            balanceStep: values.balanceStep
         })
     );
 }

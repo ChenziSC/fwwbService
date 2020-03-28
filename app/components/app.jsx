@@ -56,7 +56,7 @@ class App extends Component {
                         collapsible
                         collapsed={this.state.collapsed}
                         onCollapse={this.onCollapse}
-                        width={256}
+                        width={200}
                         style={{
                             overflow: "auto",
                             height: "100vh",
@@ -312,10 +312,11 @@ class Compute extends Component {
             Polylines: [],
             PolylinesTwice: [],
             polylinesVisible: [],
+
+            //信息窗口
+            infoWindowShow: true
         };
     }
-
-
 
     handleSubmit = e => {
         this.childForm.props.form.getFieldValue('carType[0]');//需要这行
@@ -332,27 +333,29 @@ class Compute extends Component {
                     values.carType[i].cost = parseFloat(values.carType[i].cost);
                     values.carType[i].carNum = parseInt(values.carType[i].carNum);
                 }
+                values.twiceStep = values.extraSteps.indexOf('twiceStep') >= 0 ? true : false;
+                values.balanceStep = values.extraSteps.indexOf('balanceStep') >= 0 ? true : false;
                 getVrpResultApi(values)
                     .then(res => {
                         if (!res.data.fail) {
                             //do something
                             let vrpData = JSON.parse(JSON.stringify(res.data));
                             vrpData.customerMarkersIndex = {};
-                            let markers = [];
+                            // let markers = [];
                             let objLen = 0;
                             for (let customer in vrpData.pointData) {
-                                markers.push({
-                                    position: {
-                                        longitude: vrpData.pointData[customer].GpsX,
-                                        latitude: vrpData.pointData[customer].GpsY
-                                    },
-                                    offset: customer == vrpData.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
-                                    zIndex: customer == vrpData.center ? 1000 : 100,
+                                // markers.push({
+                                //     position: {
+                                //         longitude: vrpData.pointData[customer].GpsX,
+                                //         latitude: vrpData.pointData[customer].GpsY
+                                //     },
+                                //     offset: customer == vrpData.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
+                                //     zIndex: customer == vrpData.center ? 1000 : 100,
 
-                                    // 这个属性就可以用来确定点击的是哪个坐标点
-                                    customer: customer,
-                                    visible: true,
-                                });
+                                //     // 这个属性就可以用来确定点击的是哪个坐标点
+                                //     customer: customer,
+                                //     visible: true,
+                                // });
                                 vrpData.customerMarkersIndex[customer] = objLen;
                                 objLen++;
                             }
@@ -427,7 +430,7 @@ class Compute extends Component {
                             this.setState({
                                 vrpData,
                                 collapseActiveKey: ['result'],
-                                markers: markers,
+                                // markers: markers,
                                 Polylines: Polylines,
                                 PolylinesTwice: PolylinesTwice,
                                 polylinesVisible: polylinesVisible,
@@ -597,7 +600,7 @@ class Compute extends Component {
                                 longitude: res.data.pointData[customer].GpsX,
                                 latitude: res.data.pointData[customer].GpsY
                             },
-                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -5, y: -5 },
+                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
                             zIndex: customer == res.data.center ? 1000 : 100,
 
                             // 这个属性就可以用来确定点击的是哪个坐标点
@@ -730,25 +733,37 @@ class Compute extends Component {
         this.childMap.openInfoWindow(customer);
     }
 
+    infoWindowShowChange = () => {
+        this.setState({
+            infoWindowShow: !this.state.infoWindowShow
+        })
+    }
+
     render() {
-        const { loading, vrpData, exampleName, colors, showOneRouteIndex } = this.state;
+        const { loading, vrpData, exampleName, colors, showOneRouteIndex, infoWindowShow } = this.state;
         const { markers, Polylines, PolylinesTwice, polylinesVisible, } = this.state;
 
         return (
-            <div style={{ height: '100%', paddingLeft: 430 }}>
+            <div style={{ height: '100%', position: 'relative' }}>
                 <div
                     id='infoWindow'
                     className='infoWindow'
                     span={6}
-                    style={{ height: '100%', overflow: 'auto', width: 430, marginLeft: '-430px', float: 'left' }}>
-                    <Collapse
-                        defaultActiveKey={['form', 'result']}>
+                    style={{
+                        height: '100%',
+                        overflow: 'auto',
+                        width: 400,
+                        float: 'left',
+                        position: infoWindowShow ? 'relative' : 'absolute',
+                        transform: infoWindowShow ? 'translateX(0)' : 'translateX(-400px)',
+                        animation: infoWindowShow ? 'openWindow 500ms ease-in-out' : 'closeWindow 500ms ease-in-out'
+                    }}>
+                    <Collapse defaultActiveKey={['form', 'result']}>
                         <Panel id='form' header="条件提交表单" key="form">
                             <UploadForm
                                 onRef={this.onRefForm}
                                 loading={loading}
-                                that={this}
-                            />
+                                that={this} />
                         </Panel>
                         <Panel id='result' header="数据结果" key="result">
                             <Spin spinning={loading} tip="后台正在计算结果...">
@@ -763,7 +778,7 @@ class Compute extends Component {
                         </Panel>
                     </Collapse>
                 </div>
-                <div style={{ height: '100%', float: 'left', width: '100%', position: 'relative' }}>
+                <div style={{ height: '100%', overflow: 'hidden' }}>
                     <Spin
                         spinning={loading}
                         size='large'
@@ -778,9 +793,31 @@ class Compute extends Component {
                             Polylines={Polylines}
                             PolylinesTwice={PolylinesTwice}
                             vrpData={vrpData}
-                            that={this}
-                        />
+                            that={this} />
                     </Spin>
+                </div>
+                <div
+                    style={{
+                        position: 'absolute',
+                        fontSize: 24,
+                        color: '#999999',
+                        padding: 4,
+                        top: '50%',
+                        transform: infoWindowShow ? 'translate(400px,-50%)' : 'translate(0,-50%)',
+                        backgroundColor: '#fff',
+                        borderColor: '#d9d9d9',
+                        borderStyle: 'solid',
+                        borderWidth: 1,
+                        borderLeftWidth: 0,
+                        borderTopRightRadius: 10,
+                        borderBottomRightRadius: 10,
+                        animation: infoWindowShow ? 'openWindowIcon 500ms ease-in-out' : 'closeWindowIcon 500ms ease-in-out'
+                    }}>
+                    {infoWindowShow ?
+                        <Icon type="left" onClick={() => this.infoWindowShowChange()} />
+                        :
+                        <Icon type="right" onClick={() => this.infoWindowShowChange()} />
+                    }
                 </div>
             </div>
         );
@@ -931,8 +968,6 @@ class uploadForm extends Component {
             }
         };
 
-        const formStyle = { marginLeft: '-10px' };
-
         const exampleOptions = exampleNameArr.map((d, index) => <Option value={d} key={index}>{d}</Option>);
 
         getFieldDecorator('keys', { initialValue: [] });
@@ -940,7 +975,7 @@ class uploadForm extends Component {
         const carTypeFormItems = keys.map((k, index) => (
             <Form.Item
                 {...formItemLayout}
-                style={{ marginBottom: 4, marginLeft: -12 }}
+                style={{ marginBottom: 4 }}
                 required={true}
                 label={'车型' + (index + 1)}
                 key={k}>
@@ -954,7 +989,7 @@ class uploadForm extends Component {
                     }],
                     validateTrigger: 'onSubmit'
                 })(
-                    <InputCarType onRef={this.onRefInput} width={keys.length === 1 ? '100%' : '254px'} />
+                    <InputCarType onRef={this.onRefInput} width={keys.length === 1 ? '100%' : '226px'} />
                 )}
                 {keys.length > 1 ? (
                     <Icon
@@ -966,11 +1001,12 @@ class uploadForm extends Component {
             </Form.Item>
         ));
 
+        const extraSteps = getFieldValue('extraSteps');
+
         return (
             <Form onSubmit={that.handleSubmit}>
                 <Form.Item
                     {...formItemLayout}
-                    style={formStyle}
                     label='用例名称'>
                     {getFieldDecorator("baseSrc", {
                         rules: [{
@@ -988,71 +1024,6 @@ class uploadForm extends Component {
                 </Form.Item>
                 <Form.Item
                     {...formItemLayout}
-                    style={formStyle}
-                    label="限制工作时间"
-                    help='单位：小时'>
-                    {getFieldDecorator("limitTime", {
-                        rules: [{
-                            required: true,
-                            message: "请输入限制工作时间"
-                        }]
-                    })(
-                        <InputNumber style={{ width: '100%' }} min={0} max={24} step={0.1} />
-                    )}
-                </Form.Item>
-                <Form.Item
-                    {...formItemLayout}
-                    style={formStyle}
-                    label="限制行驶路程"
-                    help='单位：公里'>
-                    {getFieldDecorator("limitDistance", {
-                        rules: [{
-                            required: true,
-                            message: "请输入限制行驶路程"
-                        }]
-                    })(
-                        <InputNumber style={{ width: '100%' }} min={0} max={1000} />
-                    )}
-                </Form.Item>
-                <Form.Item
-                    {...formItemLayout}
-                    style={formStyle}
-                    label="平衡指数"
-                    help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量满足平衡条件，结果不确保在给定条件范围内</div>}>
-                    {getFieldDecorator("balancePlan", {
-                        rules: [{
-                            required: true,
-                            message: "请输入时间平衡指数"
-                        }]
-                    })(
-                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
-                    )}
-                </Form.Item>
-                <Form.Item
-                    {...formItemLayout}
-                    style={formStyle}
-                    label="二次装载时间"
-                    help='单位：分钟'>
-                    {getFieldDecorator("twiceLoadingTime", {
-                        rules: [{
-                            required: true,
-                            message: "请输入二次装载时间"
-                        }]
-                    })(
-                        <InputNumber style={{ width: '100%' }} min={0} max={60} />
-                    )}
-                </Form.Item>
-                {carTypeFormItems}
-                <Form.Item
-                    {...formItemLayoutWithOutLabel}
-                    style={{ marginBottom: 12, marginLeft: -12 }}>
-                    <Button type="dashed" onClick={this.addCarType} style={{ width: '100%' }}>
-                        <Icon type="plus" /> 添加车型
-                    </Button>
-                </Form.Item>
-                <Form.Item
-                    {...formItemLayout}
-                    style={formStyle}
                     label='SPFA算法'
                     help={<div>若距离和时间矩阵足够完整，可不选。<br />选择后适当延长计算时间</div>}>
                     {getFieldDecorator("spfa", {
@@ -1069,22 +1040,107 @@ class uploadForm extends Component {
                         </Select>
                     )}
                 </Form.Item>
-
-                <Row gutter={16} style={{ marginTop: 24 }}>
+                <Form.Item
+                    {...formItemLayout}
+                    label="限制工作时间"
+                    help='单位：小时'>
+                    {getFieldDecorator("limitTime", {
+                        rules: [{
+                            required: true,
+                            message: "请输入限制工作时间"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={24} step={0.1} />
+                    )}
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    label="限制行驶路程"
+                    help='单位：公里'>
+                    {getFieldDecorator("limitDistance", {
+                        rules: [{
+                            required: true,
+                            message: "请输入限制行驶路程"
+                        }]
+                    })(
+                        <InputNumber style={{ width: '100%' }} min={0} max={1000} />
+                    )}
+                </Form.Item>
+                {carTypeFormItems}
+                <Form.Item
+                    {...formItemLayoutWithOutLabel}
+                    style={{ marginBottom: 12 }}>
+                    <Button type="dashed" onClick={this.addCarType} style={{ width: '100%' }}>
+                        <Icon type="plus" /> 添加车型
+                    </Button>
+                </Form.Item>
+                <Form.Item
+                    {...formItemLayout}
+                    label="额外计算步骤">
+                    {getFieldDecorator('extraSteps', {
+                        initialValue: [],
+                        rules: [{
+                            required: false,
+                            message: "请选择额外计算步骤"
+                        }]
+                    })(
+                        <Checkbox.Group style={{ width: '100%', marginTop: 10 }}>
+                            <Row>
+                                <Col span={12}>
+                                    <Checkbox value="twiceStep">考虑二次运输</Checkbox>
+                                </Col>
+                                <Col span={12}>
+                                    <Checkbox value="balanceStep">考虑用时均衡</Checkbox>
+                                </Col>
+                            </Row>
+                        </Checkbox.Group>,
+                    )}
+                </Form.Item>
+                {extraSteps && extraSteps.indexOf('twiceStep') >= 0 ?
+                    <Form.Item
+                        {...formItemLayout}
+                        label="二次装载时间"
+                        help='单位：分钟'>
+                        {getFieldDecorator("twiceLoadingTime", {
+                            rules: [{
+                                required: true,
+                                message: "请输入二次装载时间"
+                            }]
+                        })(
+                            <InputNumber style={{ width: '100%' }} min={0} max={60} />
+                        )}
+                    </Form.Item> : null
+                }
+                {extraSteps && extraSteps.indexOf('balanceStep') >= 0 ?
+                    <Form.Item
+                        {...formItemLayout}
+                        label="平衡指数"
+                        help={<div>单位：分钟<br />指最长与最短工作时长之差，程序只会尽量满足平衡条件，结果不确保在给定条件范围内</div>}>
+                        {getFieldDecorator("balancePlan", {
+                            rules: [{
+                                required: true,
+                                message: "请输入时间平衡指数"
+                            }]
+                        })(
+                            <InputNumber style={{ width: '100%' }} min={0} max={60} />
+                        )}
+                    </Form.Item> : null
+                }
+                <Row gutter={16} style={{ marginTop: 20 }}>
                     <Col span={12}>
                         <Button
                             style={{ width: '100%' }}
                             size='large'
                             type="primary"
                             htmlType="submit"
-                            loading={loading} >提交</Button>
+                            loading={loading}>提交</Button>
                     </Col>
                     <Col span={12}>
                         <Button
                             style={{ width: '100%' }}
                             onClick={this.resetForm}
                             disabled={loading}
-                            size='large' >重置</Button>
+                            size='large'>重置</Button>
                     </Col>
                 </Row>
             </Form>
@@ -1350,6 +1406,10 @@ class ResultPanel extends Component {
             });
         }
 
+        let allSteps = 4;
+        if (vrpData.twiceStep) allSteps++;
+        if (vrpData.balanceStep) allSteps++;
+
         return vrpData.route == undefined ? <Empty /> :
             <Fragment>
                 <Divider>基础数据</Divider>
@@ -1361,12 +1421,16 @@ class ResultPanel extends Component {
                             <Card title={item.title} size='small'>{item.value}</Card>
                         </List.Item>
                     )} />
-                <Steps direction="vertical" size='small' current={6}>
+                <Steps direction="vertical" size='small' current={allSteps}>
                     <Step title="读取数据" description={'花费时间 ' + (vrpData.timeInitData / 1000) + ' 秒'} />
                     <Step title="考虑载重限制的初始化集群计算" description={'花费时间 ' + (vrpData.timeInitGroup / 1000) + ' 秒'} />
                     <Step title="考虑时间限制的计算" description={'花费时间 ' + (vrpData.timeGetInitLines / 1000) + ' 秒'} />
-                    <Step title="考虑二次运输的计算" description={'花费时间 ' + (vrpData.timeTwiceLine / 1000) + ' 秒'} />
-                    <Step title="考虑用时平衡的计算" description={'花费时间 ' + (vrpData.timeBalance / 1000) + ' 秒'} />
+                    {vrpData.twiceStep ?
+                        <Step title="考虑二次运输的计算" description={'花费时间 ' + (vrpData.timeTwiceLine / 1000) + ' 秒'} /> : null
+                    }
+                    {vrpData.balanceStep ?
+                        <Step title="考虑用时均衡的计算" description={'花费时间 ' + (vrpData.timeBalance / 1000) + ' 秒'} /> : null
+                    }
                     <Step title="完成计算" description={'本算法共花费时间 ' + (vrpData.timeAllSteps / 1000) + ' 秒'} />
                 </Steps>
                 <Divider>车辆使用情况</Divider>
@@ -1463,19 +1527,19 @@ class InputCarType extends Component {
         const { limitWeight, cost, carNum, width } = this.state;
         return (
             <Row style={{ width: width, float: 'left' }} type="flex" justify="space-between">
-                <Col span={8} style={{ width: '31.5%' }}>
+                <Col span={8} style={{ width: '32%' }}>
                     <Input
                         onChange={(e) => this.limitWeightChange(e.target.value)}
                         value={limitWeight}
                         placeholder="载重量" />
                 </Col>
-                <Col span={8} style={{ width: '31.5%' }}>
+                <Col span={8} style={{ width: '32%' }}>
                     <Input
                         onChange={(e) => this.costChange(e.target.value)}
                         value={cost}
-                        placeholder="单辆成本" />
+                        placeholder="成本/辆" />
                 </Col>
-                <Col span={8} style={{ width: '31.5%' }}>
+                <Col span={8} style={{ width: '32%' }}>
                     <Input
                         onChange={(e) => this.carNumChange(e.target.value)}
                         value={carNum}
@@ -1540,7 +1604,7 @@ class CustomMap extends Component {
     }
 
     componentWillReceiveProps(nextProps) {
-        let { lastInfoWindowCustomer } = this.state;
+        let { lastInfoWindowCustomer, } = this.state;
         if (nextProps.exampleName !== this.state.exampleName) {
             lastInfoWindowCustomer = '';
         }
@@ -1551,7 +1615,7 @@ class CustomMap extends Component {
             Polylines: nextProps.Polylines,
             PolylinesTwice: nextProps.PolylinesTwice,
             lastInfoWindowCustomer,
-        }, () => { });
+        });
     }
 
     // shouldComponentUpdate(nextProps, nextState) {
@@ -1614,7 +1678,7 @@ class CustomMap extends Component {
     }
 
     render() {
-        // console.log('render')
+        console.log('render')
         const { vrpData, that } = this.state;
         const { amapkey, version, plugins, zoom, center, mapStyle, features } = this.state;
         const { infoWindowVisible, infoWindowCustomer, lastInfoWindowCustomer, useClusterChecked,
@@ -1654,8 +1718,8 @@ class CustomMap extends Component {
                         style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }}
                         onChange={this.useClusterOnChange}
                         defaultChecked={true}
-                        checkedChildren="聚合坐标点开"
-                        unCheckedChildren="聚合坐标点关" />
+                        checkedChildren="聚合坐标点 开"
+                        unCheckedChildren="聚合坐标点 关" />
                 </Tooltip>
                 <Markers
                     markers={markers}
