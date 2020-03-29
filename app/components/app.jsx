@@ -1076,12 +1076,12 @@ class uploadForm extends Component {
                 </Form.Item>
                 <Form.Item
                     {...formItemLayout}
-                    label="额外计算步骤">
+                    label="扩展需求">
                     {getFieldDecorator('extraSteps', {
                         initialValue: [],
                         rules: [{
                             required: false,
-                            message: "请选择额外计算步骤"
+                            message: "请选择扩展需求"
                         }]
                     })(
                         <Checkbox.Group style={{ width: '100%', marginTop: 10 }}>
@@ -1715,7 +1715,7 @@ class CustomMap extends Component {
                 events={this.mapEvents}>
                 <Tooltip title="可以提高性能，减少地图卡顿。">
                     <AntdSwitch
-                        style={{ position: 'absolute', top: 24, left: 24, zIndex: 1500 }}
+                        style={{ position: 'absolute', top: 24, right: 24, zIndex: 1500 }}
                         onChange={this.useClusterOnChange}
                         defaultChecked={true}
                         checkedChildren="聚合坐标点 开"
