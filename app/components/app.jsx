@@ -1,15 +1,15 @@
-import React, { Component, Fragment } from "react";
+import React, { Component, Fragment, PureComponent } from "react";
 import { BrowserRouter as Router, Route, Switch, Redirect, Link } from "react-router-dom";
 import {
-    Layout, Menu, Dropdown, Icon, Form, message, Input, Upload, Button, Row, Col, Collapse,
-    InputNumber, Select, Empty, List, Card, Divider, Spin, Steps, Statistic, Switch as AntdSwitch,
+    Layout, Menu, Icon, Form, message, Input, Upload, Button, Row, Col, Collapse, InputNumber,
+    Select, Empty, List, Card, Divider, Spin, Steps, Statistic, Switch as AntdSwitch,
     Checkbox, Tooltip, Tag,
 } from "antd";
 import { getVrpResultApi, uploadDataApi, getExampleNameArrApi, getPointDataApi } from "../js/api.js";
-import { Map, Markers, Polyline, InfoWindow } from 'react-amap';
+import { Map as AMap, Markers, Polyline, InfoWindow } from 'react-amap';
 import { iconFontUrl } from "../js/config.js";
 
-import testData2 from '../js/testData2.js'
+// import testData2 from '../js/testData2.js'
 
 const { Content, Footer, Sider, Header } = Layout;
 const { Panel } = Collapse;
@@ -1550,7 +1550,7 @@ class InputCarType extends Component {
     }
 }
 
-class CustomMap extends Component {
+class CustomMap extends PureComponent {
     constructor(props) {
         super(props);
         this.props.onRef(this);
@@ -1653,7 +1653,6 @@ class CustomMap extends Component {
                         backgroundColor: routeOfEveryCustomer === undefined ?
                             '#1890ff' : colors[routeOfEveryCustomer[customer] % colors.length],
                         opacity: 0.7,
-                        display: 'block',
                         borderRadius: '50%',
                         border: '0.5px dashed'
                     }} />
@@ -1702,9 +1701,15 @@ class CustomMap extends Component {
         }
 
         // console.log(markers)
+        let m = <Markers
+            markers={markers}
+            render={this.markersRender}
+            useCluster={useClusterChecked}
+            events={this.markersEvents}
+        />
 
         return (
-            <Map
+            <AMap
                 amapkey={amapkey}
                 version={version}
                 zoom={zoom}
@@ -1721,12 +1726,7 @@ class CustomMap extends Component {
                         checkedChildren="聚合坐标点 开"
                         unCheckedChildren="聚合坐标点 关" />
                 </Tooltip>
-                <Markers
-                    markers={markers}
-                    render={this.markersRender}
-                    useCluster={useClusterChecked}
-                    events={this.markersEvents}
-                />
+                {m}
                 {Polylines}
                 {PolylinesTwice}
                 <InfoWindow
@@ -1795,7 +1795,7 @@ class CustomMap extends Component {
                         </Row>
                     }
                 </InfoWindow>
-            </Map>
+            </AMap>
         )
     }
 }

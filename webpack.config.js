@@ -1,9 +1,12 @@
+const webpack = require('webpack');
+const path = require('path');
 const UglifyJsPlugin = require('uglifyjs-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 // const ExtractTextPlugin = require('extract-text-webpack-plugin');
-var CleanWebpackPlugin = require('clean-webpack-plugin');
-const webpack = require('webpack');
+const CleanWebpackPlugin = require('clean-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+// const CopyWebpackPlugin = require("copy-webpack-plugin");
+
 const devMode = process.env.NODE_ENV === 'development'; console.log('devMode', devMode);
 
 let HtmlWebpackPluginOption = {
@@ -11,14 +14,15 @@ let HtmlWebpackPluginOption = {
         filename: 'index.html',
         template: './app/html/index.html',
         hash: true,
-        chunks: ['vendor', 'index'],
+        chunks: ['vendor', 'index', 'antd', 'amap'],
         minify: {
             removeComments: true,
             collapseWhitespace: true,
             removeScriptTypeAttributes: true,
             removeStyleLinkTypeAttributes: true
         },
-        chunksSortMode: 'none'
+        chunksSortMode: 'none',
+        favicon: path.resolve('./app/img/fwwbIcon.ico')
     }),
 };
 
@@ -36,7 +40,7 @@ const config = {
     // devtool: 'eval-source-map',
     devtool: false,
     entry: {
-        vendor: ['react', 'react-dom', 'react-router']
+        vendor: ['react', 'react-dom', 'react-router'],
     }, //入口文件
     output: { //输出目录
         path: __dirname + "/dist", //打包后的js文件存放的地方
@@ -58,17 +62,13 @@ const config = {
             test: /\.(jsx|js)$/,
             use: [{
                 loader: 'babel-loader?presets[]=react,presets[]=es2015,presets[]=stage-0',
-                query: {
+                options: {
                     presets: ['react', 'es2015', 'stage-0'],
                     plugins: [
                         ['import', {
                             "libraryName": "antd",
                             "style": "css"
                         }],
-                        ["import", {
-                            libraryName: "antd-mobile",
-                            style: "css"
-                        }]
                     ]
                 }
             }, {
@@ -77,7 +77,6 @@ const config = {
             exclude: '/node_modules/'
         }, {
             test: /\.css$/,
-            // loader: 'style-loader!css-loader',
             use: [
                 {
                     loader: MiniCssExtractPlugin.loader,
@@ -112,16 +111,26 @@ const config = {
                 }
             }
         })],
-        // runtimeChunk: {
-        //     name: "runtime"
-        // },
         splitChunks: {
+
             cacheGroups: {
                 vendor: {
                     test: /[\\/]node_modules[\\/]/,
                     name: "vendor",
                     priority: -20,
-                    chunks: "all"
+                    chunks: 'all',
+                },
+                antd: {
+                    test: /[\\/]node_modules[\\/]antd/,
+                    name: "antd",
+                    priority: 1,
+                    chunks: 'all',
+                },
+                amap: {
+                    test: /[\\/]node_modules[\\/]react-amap/,
+                    name: "amap",
+                    priority: 100,
+                    chunks: 'all',
                 }
             }
         },
@@ -148,12 +157,20 @@ const config = {
         new webpack.DefinePlugin({
             'process.env.NODE_ENV': '"production"'
         }),
-        // new webpack.optimize.CommonsChunkPlugin({
-        //     name: 'vendor',
-        //     filename: 'js/vendor.js'
-        // }),
-    ]
+
+        new webpack.IgnorePlugin(/^\.\/locale$/, /moment$/),
+    ],
+    // externals: {
+    //     'react': 'React',
+    //     'react-dom': 'ReactDOM',
+    //     'react-router': 'ReactRouter',
+    //     'react-amap': 'ReactAMAP',
+    //     'Axios': 'axios',
+    // },
 };
+
+const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPlugin;
+config.plugins.push(new BundleAnalyzerPlugin());
 
 module.exports = function (env, argv) {
     console.log('argv.mode', argv.mode);
