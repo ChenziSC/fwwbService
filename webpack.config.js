@@ -112,7 +112,6 @@ const config = {
             }
         })],
         splitChunks: {
-
             cacheGroups: {
                 vendor: {
                     test: /[\\/]node_modules[\\/]/,
@@ -169,8 +168,8 @@ const config = {
     // },
 };
 
-const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPlugin;
-config.plugins.push(new BundleAnalyzerPlugin());
+// const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPlugin;
+// config.plugins.push(new BundleAnalyzerPlugin());
 
 module.exports = function (env, argv) {
     console.log('argv.mode', argv.mode);

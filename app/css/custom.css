@@ -76,46 +76,64 @@
 
 @keyframes openWindow {
     0% {
-        position: absolute;
         transform: translateX(-100%);
-        z-index: 1;
     }
 
     100% {
-        z-index: 1;
-        position: absolute;
         transform: translateX(0);
     }
 }
 
 @keyframes closeWindow {
     0% {
-        position: relative;
         transform: translateX(0);
     }
 
     100% {
-        position: relative;
         transform: translateX(-100%);
     }
 }
 
 @keyframes openWindowIcon {
-    from {
+    0% {
         transform: translate(0, -50%);
     }
 
-    to {
-        transform: translate(400px, -50%)
+    100% {
+        transform: translate(400px, -50%);
     }
 }
 
 @keyframes closeWindowIcon {
-    from {
+    0% {
         transform: translate(400px, -50%);
     }
 
-    to {
+    100% {
         transform: translate(0, -50%);
     }
+}
+
+@keyframes openIcon {
+    0% {
+        transform: rotate(180deg);
+    }
+
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes closeIcon {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(180deg);
+    }
+}
+
+.infoWindow .ant-collapse-content.ant-collapse-content-active {
+    background-color: rgba(255, 255, 255, 0.6) !important;
 }

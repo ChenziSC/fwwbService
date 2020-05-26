@@ -18,7 +18,6 @@ const IconFont = Icon.createFromIconfontCN({
     scriptUrl: iconFontUrl,
 });
 
-
 class App extends Component {
     constructor(props) {
         super(props);
@@ -49,18 +48,20 @@ class App extends Component {
     }
 
     render() {
+        const { collapsed } = this.state;
         return (
             <Router>
                 <Layout>
                     <Sider
                         collapsible
-                        collapsed={this.state.collapsed}
+                        collapsed={collapsed}
                         onCollapse={this.onCollapse}
                         width={200}
                         style={{
                             overflow: "auto",
                             height: "100vh",
                             left: 0,
+                            zIndex: 300
                         }}>
                         <div className="logo" >
                             <IconFont type={'iconkuaidi'} className='icon' style={{ display: 'block' }} />
@@ -141,10 +142,13 @@ class inputData extends Component {
         // console.log(fileList);
         const formData = new FormData();
         let set = new Set();
-        set.add('timeCu2Cu.txt');
-        set.add('distanceCu2Cu.txt');
+        // set.add('timeCu2Cu.txt');
+        // set.add('distanceCu2Cu.txt');
+        set.add('Cu2Cu.txt')
         set.add('order.txt');
         set.add('center.txt');
+
+        let sendSize = set.size;
 
         fileList.forEach(file => {
             formData.append("upfile", file);
@@ -155,7 +159,7 @@ class inputData extends Component {
 
         this.props.form.validateFields((err, values) => {
             if (!err) {
-                if (fileList.length > 4) {
+                if (fileList.length > sendSize) {
                     message.error('文件数量错误');
                     return;
                 }
@@ -270,7 +274,7 @@ class inputData extends Component {
                     </Form.Item>
                     <Form.Item
                         label="选择文件"
-                        help='请仅上传4个txt文件，并与timeCu2Cu.txt、distanceCu2Cu.txt、order.txt、center.txt 一一对应'
+                        help='请上传以下3个txt文件：Cu2Cu.txt(距离信息)、order.txt(订单)、center.txt(配送中心)'
                     >
                         {getFieldDecorator("data", {
                             rules: [{
@@ -314,9 +318,20 @@ class Compute extends Component {
             polylinesVisible: [],
 
             //信息窗口
-            infoWindowShow: true
+            infoWindowShow: true,
         };
     }
+
+    // componentWillReceiveProps(nextProps, nextState) {
+    //     this.setState({
+    //         collapsed:
+    //     })
+    // }
+
+    // shouldComponentUpdate(nextProps, nextState) {
+    //     if (this.props.match.params.collapsed !== nextProps.match.params.collapsed) return false;
+    //     return true;
+    // }
 
     handleSubmit = e => {
         this.childForm.props.form.getFieldValue('carType[0]');//需要这行
@@ -600,7 +615,7 @@ class Compute extends Component {
                                 longitude: res.data.pointData[customer].GpsX,
                                 latitude: res.data.pointData[customer].GpsY
                             },
-                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -6, y: -6 },
+                            offset: customer == res.data.center ? { x: -15, y: -15 } : { x: -5, y: -5 },
                             zIndex: customer == res.data.center ? 1000 : 100,
 
                             // 这个属性就可以用来确定点击的是哪个坐标点
@@ -744,22 +759,24 @@ class Compute extends Component {
         const { markers, Polylines, PolylinesTwice, polylinesVisible, } = this.state;
 
         return (
-            <div style={{ height: '100%', position: 'relative' }}>
+            <div style={{ height: '100%' }}>
                 <div
                     id='infoWindow'
                     className='infoWindow'
                     span={6}
                     style={{
-                        height: '100%',
+                        maxHeight: '100%',
                         overflow: 'auto',
                         width: 400,
-                        float: 'left',
-                        position: infoWindowShow ? 'relative' : 'absolute',
+                        position: 'absolute',
+                        zIndex: 200,
                         transform: infoWindowShow ? 'translateX(0)' : 'translateX(-400px)',
-                        animation: infoWindowShow ? 'openWindow 500ms ease-in-out' : 'closeWindow 500ms ease-in-out'
+                        animation: infoWindowShow ? 'openWindow 500ms ease-in-out' : 'closeWindow 500ms ease-in-out',
                     }}>
-                    <Collapse defaultActiveKey={['form', 'result']}>
-                        <Panel id='form' header="条件提交表单" key="form">
+                    <Collapse
+                        defaultActiveKey={['form', 'result']}
+                        style={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
+                        <Panel id='form' header="条件提交表单" key="form" >
                             <UploadForm
                                 onRef={this.onRefForm}
                                 loading={loading}
@@ -793,6 +810,7 @@ class Compute extends Component {
                             Polylines={Polylines}
                             PolylinesTwice={PolylinesTwice}
                             vrpData={vrpData}
+                            infoWindowShow={infoWindowShow}
                             that={this} />
                     </Spin>
                 </div>
@@ -801,10 +819,10 @@ class Compute extends Component {
                         position: 'absolute',
                         fontSize: 24,
                         color: '#999999',
+                        backgroundColor: 'rgba(255,255,255,0.8)',
                         padding: 4,
                         top: '50%',
                         transform: infoWindowShow ? 'translate(400px,-50%)' : 'translate(0,-50%)',
-                        backgroundColor: '#fff',
                         borderColor: '#d9d9d9',
                         borderStyle: 'solid',
                         borderWidth: 1,
@@ -813,11 +831,13 @@ class Compute extends Component {
                         borderBottomRightRadius: 10,
                         animation: infoWindowShow ? 'openWindowIcon 500ms ease-in-out' : 'closeWindowIcon 500ms ease-in-out'
                     }}>
-                    {infoWindowShow ?
-                        <Icon type="left" onClick={() => this.infoWindowShowChange()} />
-                        :
-                        <Icon type="right" onClick={() => this.infoWindowShowChange()} />
-                    }
+                    <Icon
+                        type={"left"}
+                        style={{
+                            transform: infoWindowShow ? 'rotate(0deg)' : 'rotate(180deg)',
+                            animation: infoWindowShow ? 'openIcon 500ms ease-in-out' : 'closeIcon 500ms ease-in-out'
+                        }}
+                        onClick={() => this.infoWindowShowChange()} />
                 </div>
             </div>
         );
@@ -1269,9 +1289,11 @@ class ResultPanel extends Component {
                 const firstRoute = d.arrayOnce.map((d2, index2) =>
                     <span style={{ display: 'inline-block' }}>
                         {index2 == 0 ? null : <span>-></span>}
-                        <Tag color='blue' style={{ margin: 4 }}>
-                            <a style={{ color: '#1890ff' }}
-                                onClick={() => that.openInfoWindow(d2)}>{d2}</a>
+                        <Tag
+                            color='blue'
+                            style={{ margin: 4, cursor: 'pointer' }}
+                            onClick={() => that.openInfoWindow(d2)}>
+                            {d2}
                         </Tag>
                     </span>
                 )
@@ -1293,9 +1315,11 @@ class ResultPanel extends Component {
                     secondRoute = d.arrayTwice.map((d2, index2) =>
                         <span style={{ display: 'inline-block' }}>
                             {index2 == 0 ? null : <span>-></span>}
-                            <Tag color='purple' style={{ margin: 4 }}>
-                                <a style={{ color: '#722ed1' }}
-                                    onClick={() => that.openInfoWindow(d2)}>{d2}</a>
+                            <Tag
+                                color='purple'
+                                style={{ margin: 4, cursor: 'pointer' }}
+                                onClick={() => that.openInfoWindow(d2)}>
+                                {d2}
                             </Tag>
                         </span>
                     )
@@ -1604,6 +1628,8 @@ class CustomMap extends PureComponent {
     }
 
     componentWillReceiveProps(nextProps) {
+        if (this.props.infoWindowShow !== nextProps.infoWindowShow) return;
+
         let { lastInfoWindowCustomer, } = this.state;
         if (nextProps.exampleName !== this.state.exampleName) {
             lastInfoWindowCustomer = '';
@@ -1616,18 +1642,13 @@ class CustomMap extends PureComponent {
             PolylinesTwice: nextProps.PolylinesTwice,
             lastInfoWindowCustomer,
         });
+        console.log('componentWillReceiveProps')
     }
 
-    // shouldComponentUpdate(nextProps, nextState) {
-    //     console.log(12345)
-    //     if (nextState.reRender) {
-    //         this.setState({ reRender: false }, () => {
-    //             return true;
-    //         })
-    //     } else {
-    //         return false;
-    //     }
-    // }
+    shouldComponentUpdate(nextProps, nextState) {
+        if (this.props.infoWindowShow !== nextProps.infoWindowShow) return false;
+        return true;
+    }
 
     useClusterOnChange = (checked) => {
         this.setState({
@@ -1638,24 +1659,43 @@ class CustomMap extends PureComponent {
     markersRender = (extData) => {
         let customer = extData.customer;
         let visible = extData.visible;
-        let { routeOfEveryCustomer } = this.state.vrpData;
+        let { routeOfEveryCustomer, indexOfEveryCustomerInRoute } = this.state.vrpData;
         let { colors } = this.state;
         if (customer === this.state.vrpData.center) {
-            return <IconFont type={'iconxing'} style={{ fontSize: 30 }} />
+            return <IconFont key='center' type={'iconxing'} style={{ fontSize: 30 }} />
         } else if (!visible) {
             return null;
         } else {
+            let backgroundColor;
+            let afterCompute = true;
+            if (routeOfEveryCustomer === undefined) {
+                backgroundColor = '#1890ff';
+                afterCompute = false;
+            } else {
+                backgroundColor = colors[routeOfEveryCustomer[customer] % colors.length];
+            }
+
             return (
                 <div
+                    key={customer + backgroundColor}
                     style={{
-                        width: 12,
-                        height: 12,
-                        backgroundColor: routeOfEveryCustomer === undefined ?
-                            '#1890ff' : colors[routeOfEveryCustomer[customer] % colors.length],
+                        width: 10,
+                        height: 10,
+                        backgroundColor: backgroundColor,
                         opacity: 0.7,
                         borderRadius: '50%',
                         border: '0.5px dashed'
-                    }} />
+                    }} >
+                    {/* {afterCompute ?
+                        <span style={{
+                            color: '#000000',
+                            position: 'absolute',
+                            fontSize: 12,
+                            transform: 'scale(0.8) translate3d(12px, -12px, 0px)',
+                            zIndex: 100,
+                        }}>{indexOfEveryCustomerInRoute[customer]}</span> : null
+                    } */}
+                </div>
             )
         }
     }
