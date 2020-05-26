@@ -1,9 +1,9 @@
 package domain;
 
 public class carType {
-    double limitWeight;
-    double cost;
-    int carNum;
+    double limitWeight;//限制载重量
+    double cost;//成本
+    int carNum;//提供车数
 
     public carType() {
     }

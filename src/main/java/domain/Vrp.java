@@ -6,19 +6,19 @@ import java.util.Comparator;
 import java.util.List;
 
 public class Vrp {
-    String baseSrc;
+    String baseSrc;//用例名
 
-    double limitTime;
-    double limitDistance;
+    double limitTime;//工作时间
+    double limitDistance;//行驶距离
     double balancePlan;// 能接受的最大平衡差距
-    double twiceLoadingTime = 0;
+    double twiceLoadingTime = 0;//二次装载时间
 
-    boolean spfa;
+    boolean spfa;//是否spfa算法
 
-    boolean twiceStep;
-    boolean balanceStep;
+    boolean twiceStep;//是否考虑二次配送计算
+    boolean balanceStep;//是否考虑平衡计算
 
-    List<carType> carArr;
+    List<carType> carArr;//车型数组
 
     public Vrp() {
     }
