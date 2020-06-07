@@ -12,10 +12,6 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
 
 
 @Service
@@ -29,26 +25,26 @@ public class VrpService {
 
         long startTime = System.currentTimeMillis(); //获取开始时间
 
-        vrpSolution vrpSolution = new vrpSolution();
+        VrpSolution VrpSolution = new VrpSolution();
 
-        vrpSolution.setBaseSrc(src);
-        vrpSolution.setIsSPFA(vrp.isSpfa());
-        vrpSolution.setLimitOption(
+        VrpSolution.setBaseSrc(src);
+        VrpSolution.setIsSPFA(vrp.isSpfa());
+        VrpSolution.setLimitOption(
                 vrp.getLimitTime(),
                 vrp.getLimitDistance(),
                 vrp.getBalancePlan(),
                 vrp.getTwiceLoadingTime()
         );
-        vrpSolution.setLimitSteps(vrp.isTwiceStep(), vrp.isBalanceStep());
+        VrpSolution.setLimitSteps(vrp.isTwiceStep(), vrp.isBalanceStep());
 
         vrp.sortCarArr();
-        vrpSolution.setCarType(vrp.getCarArr());
+        VrpSolution.setCarType(vrp.getCarArr());
 
-        vrpSolution.solveVrp();
+        VrpSolution.solveVrp();
         long endTime = System.currentTimeMillis(); //获取结束时间
-        System.out.println("车辆储备是否足够：" + vrpSolution.confirmCarNum());
+        System.out.println("车辆储备是否足够：" + VrpSolution.confirmCarNum());
         System.out.println("整个算法总计花费：" + (endTime - startTime) / 1000 + "秒");
-        return vrpSolution.getVrpResult();
+        return VrpSolution.getVrpResult();
     }
 
     public JSONArray getExampleNameArr() {

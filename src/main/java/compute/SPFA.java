@@ -70,7 +70,7 @@ public class SPFA {
     }
 
     public HashMap<String, double[][]> getResult(HashMap<String, Integer> customerIndexMap, String[] customerIds,
-                                                 List<vrpSolution.Line> line, double limitTime, double limitDistance) {
+                                                 List<Line> line, double limitTime, double limitDistance) {
         this.limitTime = limitTime;
         this.limitDistance = limitDistance;
 
@@ -82,7 +82,7 @@ public class SPFA {
 
         Arrays.fill(pre, -1);
 
-        for (vrpSolution.Line currentLine : line) {
+        for (Line currentLine : line) {
             if (!customerIndexMap.containsKey(currentLine.fromNo)) {
                 customerIndexMap.put(currentLine.fromNo, index);
                 index++;

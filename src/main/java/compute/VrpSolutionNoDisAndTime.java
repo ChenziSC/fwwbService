@@ -11,12 +11,10 @@ import kn.uni.voronoitreemap.j2d.Site;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
-import java.text.NumberFormat;
 import java.util.*;
 
-public class vrpSolution {
+public class VrpSolutionNoDisAndTime {
     Random ra;
 
     //车辆信息
@@ -389,6 +387,7 @@ public class vrpSolution {
         }
     }
 
+    //
     //载入时间距离数据
     void searchCu2CuSPFA() {
         String pathname = baseSrc + "Cu2Cu.txt";
@@ -465,6 +464,15 @@ public class vrpSolution {
 
         matrixAll.matrix = new HashMap<>(res);
         matrixAll.matrixTwice = new HashMap<>(resTwice);
+    }
+
+    void initGroup2() {
+        getVoronoi();
+
+
+
+
+
     }
 
     void getVoronoi() {
@@ -990,6 +998,8 @@ public class vrpSolution {
 //        insertSearchNum++;
 
         int num = currentLine.size();
+        if (num < 3) return currentLine;
+
         int insertIndex = ra.nextInt(num);
         int insertNO = currentLine.get(insertIndex);
 
@@ -1001,8 +1011,17 @@ public class vrpSolution {
 
         List<Integer> existK2 = new ArrayList<>(k2.get(insertNO));
         existK2.retainAll(currentLine);
-        int ran = ra.nextInt(existK2.size());
-        int insertedNO = existK2.get(ran);
+        int insertedNO = insertNO;
+
+        if (existK2.size() > 0) {
+            int ran = ra.nextInt(existK2.size());
+            insertedNO = existK2.get(ran);
+        } else {
+            while (insertedNO == insertNO) {
+                int ran = ra.nextInt(num);
+                insertedNO = currentLine.get(ran);
+            }
+        }
 
         List<Integer> newLine = new ArrayList<>(currentLine);
         newLine.remove(insertIndex);
@@ -1020,6 +1039,8 @@ public class vrpSolution {
 //        swapSearchNum++;
 
         int num = currentLine.size();
+        if (num < 3) return currentLine;
+
         int swapIndex = ra.nextInt(num);
         int swapNo = currentLine.get(swapIndex);
 
@@ -1045,6 +1066,8 @@ public class vrpSolution {
 //        opt_2SearchNum++;
 
         int num = currentLine.size();
+        if (num < 3) return currentLine;
+
         int ran1 = ra.nextInt(num);
         int ran2 = ra.nextInt(num);
         while (ran1 == ran2) {
@@ -1223,15 +1246,15 @@ public class vrpSolution {
         while (localSearchFail < limit) {
             localSearchFail++;
             switch (ra.nextInt(2)) {
-//                case 0: {
+//                case 2: {
 //                    currentLine = insertSearch(currentLine);
 //                    break;
 //                }
-//                case 0: {
+//                case 2: {
 //                    currentLine = swapSearch(currentLine);
 //                    break;
 //                }
-//                case 1: {
+//                case 2: {
 //                    currentLine = opt_2Search(currentLine);
 //                    break;
 //                }
@@ -1243,6 +1266,7 @@ public class vrpSolution {
                     currentLine = opt_orSearch(currentLine);
                     break;
                 }
+                default:
             }
         }
 
@@ -1335,7 +1359,8 @@ public class vrpSolution {
 
 
             if (getTimeSingleLine(line) <= limitTime + timeMoreBeforeLocalSearch
-                    && getDistanceSingleLine(line) <= limitDistance + distanceMoreBeforeLocalSearch) {
+                    && getDistanceSingleLine(line) <= limitDistance + distanceMoreBeforeLocalSearch
+                    && getWeightSingleLine(line) <= avgLimitWeight) {
 //                System.out.println("longestClassIndex: " + longestClassIndex + "     line.size: " + line.size());
                 if (isLocalSearch) {//
                     lineTSP = localSearch(lineTSP);//
@@ -1360,7 +1385,8 @@ public class vrpSolution {
 
                 matrixAll.matrix.put(longestClassIndex, line);
 
-                if (getTimeSingleLine(line) <= limitTime && getDistanceSingleLine(line) <= limitDistance) {
+                if (getTimeSingleLine(line) <= limitTime && getDistanceSingleLine(line) <= limitDistance
+                        && getWeightSingleLine(line) <= avgLimitWeight) {
                     int lineLength = line.size();
                     avaliableLines = new HashSet(borrowIn(longestClassIndex, avaliableLines, avaliableCustomers));
                     if (lineLength < matrixAll.matrix.get(longestClassIndex).size()) {//成功借进
@@ -1637,7 +1663,7 @@ public class vrpSolution {
             for (Integer customerNO : readyCustomers) {
                 List<Integer> temp = addCustomerToLine(dealLine, customerNO);
                 if (getDistanceSingleLine(temp) <= limitDistance
-                        && getTimeSingleLine(temp) <= limitTime) {
+                        && getTimeSingleLine(temp) <= limitTime && getWeightSingleLine(temp) <= avgLimitWeight) {
                     for (Integer lineNO : avaliableLines) {
                         List<Integer> line = matrixAll.matrix.get(lineNO);
                         if (line.indexOf(customerNO) != -1) {
@@ -1835,7 +1861,8 @@ public class vrpSolution {
     }
 
     void outputFinally(Matrix m) {
-//        for (Integer i : m.existLineNO) {
+        double maxTime = -1;
+        for (Integer i : m.existLineNO) {
 //            System.out.println("i：" + i);
 //            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
 //            System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
@@ -1852,7 +1879,10 @@ public class vrpSolution {
 //                System.out.println("染色体：" + m.matrixTwice.get(i));
 //            }
 //            System.out.println();
-//        }
+            if (maxTime < m.timeMap.get(i) + m.timeMapTwice.get(i)) {
+                maxTime = m.timeMap.get(i) + m.timeMapTwice.get(i);
+            }
+        }
 
         String carString = "载重量/车辆数";
         for (int i = 0; i < carTypeNum; i++) {
@@ -1867,6 +1897,7 @@ public class vrpSolution {
         System.out.println("每辆车平均运输里程：" + m.distanceAll / m.carNum + " 公里");
         System.out.println("平衡指数：" + m.balance / 60 + " 分钟");
         System.out.println("车辆使用情况：" + carString);
+        System.out.println("最长工时：" + maxTime / 3600 + " 小时");
         System.out.println();
 
 //        System.out.println("insertSearch: " + (int) insertSearchSuccess + "/" + (int) insertSearchNum + " = "
@@ -1886,19 +1917,19 @@ public class vrpSolution {
         List<Double[][]> res = new ArrayList<>();
         for (Integer i : m.existLineNO) {
             List<Double[]> currentCar = new ArrayList<>();
-            currentCar.add(new Double[]{customerGpsX[0], customerGpsY[0]});
+            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
             for (int j = 0; j < m.matrix.get(i).size(); j++) {
                 int customerNO = m.matrix.get(i).get(j);
-                currentCar.add(new Double[]{customerGpsX[customerNO], customerGpsY[customerNO]});
+                currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 120, customerGpsY[customerNO] * 0.001 + 39});
             }
-            currentCar.add(new Double[]{customerGpsX[0], customerGpsY[0]});
+            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
 
             if (m.matrixTwice.get(i).size() > 0) {
                 for (int j = 0; j < m.matrixTwice.get(i).size(); j++) {
                     int customerNO = m.matrixTwice.get(i).get(j);
-                    currentCar.add(new Double[]{customerGpsX[customerNO], customerGpsY[customerNO]});
+                    currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 120, customerGpsY[customerNO] * 0.001 + 39});
                 }
-                currentCar.add(new Double[]{customerGpsX[0], customerGpsY[0]});
+                currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
             }
 
             Double[][] array = currentCar.toArray(new Double[0][]);
@@ -2410,6 +2441,7 @@ public class vrpSolution {
         evaluate(matrixAll);
         System.out.println("考虑载重限制(平均载重量)的初始化集群计算用时： " + timeInitGroup + "ms");
         System.out.println("------------------------------------------------");
+        outputIdeaData(matrixAll);
 
         //---------------------------------------------------------------
 
@@ -2423,7 +2455,6 @@ public class vrpSolution {
         outputFinally(matrixAll);
         System.out.println("选择车型并考虑时间、路程限制的计算用时：" + timeGetInitLines / 1000 + " s");
         System.out.println("------------------------------------------------");
-
         //---------------------------------------------------------------
 
         if (this.twiceStep) {
@@ -2455,9 +2486,9 @@ public class vrpSolution {
 
         //---------------------------------------------------------------
 
-//        System.out.println("------------------------------------------------");
-//        outputIdeaData(matrixAll);
-//        System.out.println("------------------------------------------------");
+        System.out.println("------------------------------------------------");
+        outputIdeaData(matrixAll);
+        System.out.println("------------------------------------------------");
 
         //---------------------------------------------------------------
 
@@ -2578,45 +2609,4 @@ public class vrpSolution {
         return json;
     }
 
-
-    public class PointToPoint implements Cloneable {
-        public int fromNo;
-        public int toNo;
-
-        public double time;
-        public double distance;
-
-        public PointToPoint(int fromNo, int toNo, double time, double distance) {
-            this.fromNo = fromNo;
-            this.toNo = toNo;
-            this.time = time;
-            this.distance = distance;
-        }
-
-        @Override
-        public PointToPoint clone() {
-            PointToPoint p = null;
-            try {
-                p = (PointToPoint) super.clone();
-            } catch (CloneNotSupportedException e) {
-                System.out.println(e.toString());
-            }
-            return p;
-        }
-    }
-
-    public class Line {
-        public String fromNo;
-        public String toNo;
-
-        public double time;
-        public double distance;
-
-        public Line(String fromNo, String toNo, double time, double distance) {
-            this.fromNo = fromNo;
-            this.toNo = toNo;
-            this.time = time;
-            this.distance = distance;
-        }
-    }
 }
