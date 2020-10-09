@@ -43,10 +43,10 @@ public class VrpSolution {
     double[][] distance;//单位公里
 
     //限制信息
-    double limitTime;// 限制工作时间
+    double limitTime;// 限制工作时间 秒
     double limitDistance;//行驶距离
-    double balancePlan;// 能接受的最大平衡差距
-    double twiceLoadingTime;//二次装载时间
+    double balancePlan;// 能接受的最大平衡差距 秒
+    double twiceLoadingTime;//二次装载时间 秒
 
     //限制步骤
     boolean twiceStep;//是否计算二次配送
@@ -1835,24 +1835,24 @@ public class VrpSolution {
     }
 
     void outputFinally(Matrix m) {
-        for (Integer i : m.existLineNO) {
-            System.out.println("i：" + i);
-            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
-            System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
-            System.out.println("一次运输客户数量：" + m.matrix.get(i).size());
-            System.out.println("一次运输载重：" + m.weightMap.get(i) + " / 车型：" + carLimitWeightArr[m.chooseCar.get(i)]);
-            System.out.println("一次运输时间：" + m.timeMap.get(i) / 3600 + " 小时");
-            System.out.println("一次运输里程：" + m.distanceMap.get(i) + " 公里");
-            System.out.println("染色体：" + m.matrix.get(i));
-            if (m.matrixTwice.get(i).size() > 0) {
-                System.out.println("二次运输客户数量：" + m.matrixTwice.get(i).size());
-                System.out.println("二次运输载重：" + m.weightMapTwice.get(i));
-                System.out.println("二次运输时间：" + m.timeMapTwice.get(i) / 3600 + " 小时");
-                System.out.println("二次运输里程：" + m.distanceTwice.get(i) + " 公里");
-                System.out.println("染色体：" + m.matrixTwice.get(i));
-            }
-            System.out.println();
-        }
+//        for (Integer i : m.existLineNO) {
+//            System.out.println("i：" + i);
+//            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
+//            System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
+//            System.out.println("一次运输客户数量：" + m.matrix.get(i).size());
+//            System.out.println("一次运输载重：" + m.weightMap.get(i) + " / 车型：" + carLimitWeightArr[m.chooseCar.get(i)]);
+//            System.out.println("一次运输时间：" + m.timeMap.get(i) / 3600 + " 小时");
+//            System.out.println("一次运输里程：" + m.distanceMap.get(i) + " 公里");
+//            System.out.println("染色体：" + m.matrix.get(i));
+//            if (m.matrixTwice.get(i).size() > 0) {
+//                System.out.println("二次运输客户数量：" + m.matrixTwice.get(i).size());
+//                System.out.println("二次运输载重：" + m.weightMapTwice.get(i));
+//                System.out.println("二次运输时间：" + m.timeMapTwice.get(i) / 3600 + " 小时");
+//                System.out.println("二次运输里程：" + m.distanceTwice.get(i) + " 公里");
+//                System.out.println("染色体：" + m.matrixTwice.get(i));
+//            }
+//            System.out.println();
+//        }
 
         String carString = "载重量/车辆数";
         for (int i = 0; i < carTypeNum; i++) {
@@ -2416,7 +2416,6 @@ public class VrpSolution {
         System.out.println("------------------------------------------------");
         long getInitLinesStart = System.currentTimeMillis(); //获取开始时间
         getInitLinesSlowly();
-//        getInitLinesQuickly();
         long getInitLinesEnd = System.currentTimeMillis(); //获取结束时间
         timeGetInitLines = getInitLinesEnd - getInitLinesStart;
         evaluate(matrixAll);

@@ -220,128 +220,6 @@ public class VrpSolutionNoDisAndTime {
         }
     }
 
-//    //载入时间距离数据
-//    void searchTime() {
-//        String pathname = baseSrc + "timeCu2Cu.txt";
-//        try (FileReader reader = new FileReader(pathname);
-//             BufferedReader br = new BufferedReader(reader) // 建立一个对象，它把文件内容转成计算机能读懂的语言
-//        ) {
-//            String line;
-//            br.readLine();
-//
-//            time = new double[customerNum + 1][customerNum + 1];
-//            for (int i = 0; i < customerNum + 1; i++) {
-//                for (int j = 0; j < customerNum + 1; j++) {
-//                    if (i == j) {
-//                        time[i][j] = 0;
-//                    } else {
-//                        time[i][j] = 100 * 3600;//设为较大的数
-//                    }
-//                }
-//            }
-//
-//            while ((line = br.readLine()) != null) {
-//                // 一次读入一行数据
-//                String[] data = line.split(",");
-//                int indexPre = customerIndexMap.get(data[0]);
-//                int indexAfter = customerIndexMap.get(data[1]);
-//                time[indexPre][indexAfter] = Double.parseDouble(data[2]);
-//            }
-//
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    //载入时间距离数据
-//    void searchTimeSPFA() {
-//        String pathname = baseSrc + "timeCu2Cu.txt";
-//        try (FileReader reader = new FileReader(pathname);
-//             BufferedReader br = new BufferedReader(reader) // 建立一个对象，它把文件内容转成计算机能读懂的语言
-//        ) {
-//            String str;
-//            br.readLine();
-//
-//            List<Line> line = new ArrayList<>();
-//
-//            while ((str = br.readLine()) != null) {
-//                // 一次读入一行数据
-//                String[] data = str.split(",");
-//                line.add(new Line(data[0], data[1], Double.parseDouble(data[2])));
-//            }
-//
-//            SPFA spfa = new SPFA();
-//
-//            time = spfa.getResult(customerIndexMap, customerIds, line);
-//
-////            Arrays.stream(time).forEach(x -> System.out.println(Arrays.toString(x)));
-//
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    //载入物理距离数据
-//    void searchDistance() {
-//        String pathname = baseSrc + "distanceCu2Cu.txt";
-//        try (FileReader reader = new FileReader(pathname);
-//             BufferedReader br = new BufferedReader(reader) // 建立一个对象，它把文件内容转成计算机能读懂的语言
-//        ) {
-//            String line;
-//            br.readLine();
-//
-//            distance = new double[customerNum + 1][customerNum + 1];
-//            for (int i = 0; i < customerNum + 1; i++) {
-//                for (int j = 0; j < customerNum + 1; j++) {
-//                    if (i == j) {
-//                        distance[i][j] = 0;
-//                    } else {
-//                        distance[i][j] = 100 * 3600;//设为较大的数
-//                    }
-//                }
-//            }
-//
-//            while ((line = br.readLine()) != null) {
-//                // 一次读入一行数据
-//                String[] data = line.split(",");
-//                int indexPre = customerIndexMap.get(data[0]);
-//                int indexAfter = customerIndexMap.get(data[1]);
-//                distance[indexPre][indexAfter] = Double.parseDouble(data[2]);
-//            }
-//
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    //载入物理距离数据
-//    void searchDistanceSPFA() {
-//        String pathname = baseSrc + "distanceCu2Cu.txt";
-//        try (FileReader reader = new FileReader(pathname);
-//             BufferedReader br = new BufferedReader(reader) // 建立一个对象，它把文件内容转成计算机能读懂的语言
-//        ) {
-//            String str;
-//            br.readLine();
-//
-//            List<Line> line = new ArrayList<>();
-//
-//            while ((str = br.readLine()) != null) {
-//                // 一次读入一行数据
-//                String[] data = str.split(",");
-//                line.add(new Line(data[0], data[1], Double.parseDouble(data[2])));
-//            }
-//
-//            SPFA spfa = new SPFA();
-//
-//            distance = spfa.getResult(customerIndexMap, customerIds, line);
-//
-////            Arrays.stream(distance).forEach(x -> System.out.println(Arrays.toString(x)));
-//
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
-//    }
-
     //载入距离矩阵
     void searchCu2Cu() {
         String pathname = baseSrc + "Cu2Cu.txt";
@@ -466,14 +344,118 @@ public class VrpSolutionNoDisAndTime {
         matrixAll.matrixTwice = new HashMap<>(resTwice);
     }
 
-    void initGroup2() {
-        getVoronoi();
+    HashMap<Integer, HashSet<Integer>> getInitMatrix2(List<PointToPoint> lineK1) {
+        int[] classIndex = new int[customerNum + 1];
+        for (int i = 1; i <= customerNum; i++) {
+            classIndex[i] = i;
+        }
+
+        for (int i = 0; i < lineK1.size(); i++) {
+            PointToPoint p = lineK1.get(i);
+            int index1 = classIndex[p.fromNo];
+            int index2 = classIndex[p.toNo];
+
+            if (index1 != index2 && !isOverWeight_part(classIndex, index1, index2)) {
+                mergeCustomers(classIndex, index1, index2);
+            }
+        }
+
+        HashMap<Integer, double[]> centerIndex = setClassCenter(classIndex);
+
+        HashSet<Integer> allIndex = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            allIndex.add(classIndex[i]);
+        }
+
+        while (allIndex.size() > 1) {
+            for (Integer index : allIndex) {
+                int closeIndex = -1;
+                double closeDis = 999999999;
+                for (Integer index2 : allIndex) {
+                    if (index.equals(index2)) continue;
+                    double currDis = getDistance(centerIndex.get(index)[0], centerIndex.get(index)[1],
+                            centerIndex.get(index2)[0], centerIndex.get(index2)[1]);
+                    if (closeDis > currDis) {
+                        closeDis = currDis;
+                        closeIndex = index2;
+                    }
+                }
+                if (closeIndex == -1) break;
+                if (!isOverWeight(classIndex, index, closeIndex)) {
+                    mergeCustomers(classIndex, index, closeIndex);
+                    allIndex.remove(closeIndex);
+                    setSingleClassCenter(classIndex, centerIndex, index, closeIndex);
+                } else {
+                    allIndex.remove(index);
+                }
+                break;
+            }
+        }
 
 
+        HashMap<Integer, HashSet<Integer>> result = new HashMap<>();
+        HashSet<Integer> allClass = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            allClass.add(classIndex[i]);
+        }
 
+        int classNo = 0;
+        for (Integer index : allClass) {
+            HashSet<Integer> currentClass = new HashSet<>();
+            for (int i = 1; i <= customerNum; i++) {
+                if (classIndex[i] == index) {
+                    currentClass.add(i);
+                }
+            }
 
-
+            result.put(classNo, currentClass);
+            classNo++;
+        }
+        return result;
     }
+
+    HashMap<Integer, double[]> setClassCenter(int[] classIndex) {
+        HashMap<Integer, double[]> res = new HashMap<>();
+        HashSet<Integer> allIndex = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            allIndex.add(classIndex[i]);
+        }
+        for (int index : allIndex) {
+            int num = 0;
+            double totalX = 0;
+            double totalY = 0;
+            for (int i = 1; i <= customerNum; i++) {
+                if (classIndex[i] == index) {
+                    num++;
+                    totalX += customerGpsX[i];
+                    totalY += customerGpsY[i];
+                }
+            }
+            double[] center = {totalX / num, totalY / num};
+
+            res.put(index, center);
+        }
+        return res;
+    }
+
+    void setSingleClassCenter(int[] classIndex, HashMap<Integer, double[]> centerIndex, int index, int closeIndex) {
+        centerIndex.remove(new Integer(closeIndex));
+        centerIndex.remove(new Integer(index));
+
+        int num = 0;
+        double totalX = 0;
+        double totalY = 0;
+        for (int i = 1; i <= customerNum; i++) {
+            if (classIndex[i] == index) {
+                num++;
+                totalX += customerGpsX[i];
+                totalY += customerGpsY[i];
+            }
+        }
+        double[] center = {totalX / num, totalY / num};
+        centerIndex.put(index, center);
+    }
+
 
     void getVoronoi() {
         PowerDiagram diagram = new PowerDiagram();
@@ -654,6 +636,16 @@ public class VrpSolutionNoDisAndTime {
             }
         }
         return weight > avgLimitWeight;
+    }
+
+    boolean isOverWeight_part(int[] classIndex, int index1, int index2) {
+        double weight = 0;
+        for (int i = 1; i <= customerNum; i++) {
+            if (classIndex[i] == index1 || classIndex[i] == index2) {
+                weight += weightArr[i];
+            }
+        }
+        return weight > avgLimitWeight / 3;
     }
 
     void mergeCustomers(int[] classIndex, int index1, int index2) {
@@ -1860,25 +1852,43 @@ public class VrpSolutionNoDisAndTime {
         m.carNum = carNum;
     }
 
+    Boolean modifyResult(Matrix m) {
+        Set<Integer> set = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            set.add(i);
+        }
+        for (Integer i : m.existLineNO) {
+            for (Integer j : m.matrix.get(i)) {
+                set.remove(j);
+            }
+            if (m.matrixTwice.get(i).size() > 0) {
+                for (Integer j : m.matrixTwice.get(i)) {
+                    set.remove(j);
+                }
+            }
+        }
+        return !set.isEmpty();
+    }
+
     void outputFinally(Matrix m) {
         double maxTime = -1;
         for (Integer i : m.existLineNO) {
-//            System.out.println("i：" + i);
-//            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
-//            System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
-//            System.out.println("一次运输客户数量：" + m.matrix.get(i).size());
-//            System.out.println("一次运输载重：" + m.weightMap.get(i) + " / 车型：" + carLimitWeightArr[m.chooseCar.get(i)]);
-//            System.out.println("一次运输时间：" + m.timeMap.get(i) / 3600 + " 小时");
-//            System.out.println("一次运输里程：" + m.distanceMap.get(i) + " 公里");
-//            System.out.println("染色体：" + m.matrix.get(i));
-//            if (m.matrixTwice.get(i).size() > 0) {
-//                System.out.println("二次运输客户数量：" + m.matrixTwice.get(i).size());
-//                System.out.println("二次运输载重：" + m.weightMapTwice.get(i));
-//                System.out.println("二次运输时间：" + m.timeMapTwice.get(i) / 3600 + " 小时");
-//                System.out.println("二次运输里程：" + m.distanceTwice.get(i) + " 公里");
-//                System.out.println("染色体：" + m.matrixTwice.get(i));
-//            }
-//            System.out.println();
+            System.out.println("i：" + i);
+            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
+            System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
+            System.out.println("一次运输客户数量：" + m.matrix.get(i).size());
+            System.out.println("一次运输载重：" + m.weightMap.get(i) + " / 车型：" + carLimitWeightArr[m.chooseCar.get(i)]);
+            System.out.println("一次运输时间：" + m.timeMap.get(i) / 3600 + " 小时");
+            System.out.println("一次运输里程：" + m.distanceMap.get(i) + " 公里");
+            System.out.println("染色体：" + m.matrix.get(i));
+            if (m.matrixTwice.get(i).size() > 0) {
+                System.out.println("二次运输客户数量：" + m.matrixTwice.get(i).size());
+                System.out.println("二次运输载重：" + m.weightMapTwice.get(i));
+                System.out.println("二次运输时间：" + m.timeMapTwice.get(i) / 3600 + " 小时");
+                System.out.println("二次运输里程：" + m.distanceTwice.get(i) + " 公里");
+                System.out.println("染色体：" + m.matrixTwice.get(i));
+            }
+            System.out.println();
             if (maxTime < m.timeMap.get(i) + m.timeMapTwice.get(i)) {
                 maxTime = m.timeMap.get(i) + m.timeMapTwice.get(i);
             }
@@ -1917,19 +1927,19 @@ public class VrpSolutionNoDisAndTime {
         List<Double[][]> res = new ArrayList<>();
         for (Integer i : m.existLineNO) {
             List<Double[]> currentCar = new ArrayList<>();
-            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
+            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 160, customerGpsY[0] * 0.001 + 0});
             for (int j = 0; j < m.matrix.get(i).size(); j++) {
                 int customerNO = m.matrix.get(i).get(j);
-                currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 120, customerGpsY[customerNO] * 0.001 + 39});
+                currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 160, customerGpsY[customerNO] * 0.001 + 0});
             }
-            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
+            currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 160, customerGpsY[0] * 0.001 + 0});
 
             if (m.matrixTwice.get(i).size() > 0) {
                 for (int j = 0; j < m.matrixTwice.get(i).size(); j++) {
                     int customerNO = m.matrixTwice.get(i).get(j);
-                    currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 120, customerGpsY[customerNO] * 0.001 + 39});
+                    currentCar.add(new Double[]{customerGpsX[customerNO] * 0.001 + 160, customerGpsY[customerNO] * 0.001 + 0});
                 }
-                currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 120, customerGpsY[0] * 0.001 + 39});
+                currentCar.add(new Double[]{customerGpsX[0] * 0.001 + 160, customerGpsY[0] * 0.001 + 0});
             }
 
             Double[][] array = currentCar.toArray(new Double[0][]);
@@ -2457,6 +2467,8 @@ public class VrpSolutionNoDisAndTime {
         System.out.println("------------------------------------------------");
         //---------------------------------------------------------------
 
+        setLimitTime(matrixAll);
+
         if (this.twiceStep) {
             System.out.println("------------------------------------------------");
             long twiceLineStart = System.currentTimeMillis(); //获取开始时间
@@ -2503,6 +2515,8 @@ public class VrpSolutionNoDisAndTime {
         if (this.balanceStep) {
             System.out.println("考虑用时平衡(不减少车辆数)的计算用时：" + timeBalance / 1000 + " s");
         }
+        System.out.println("客户点是否正确？ " + modifyResult(matrixAll));
+
     }
 
     public JSONObject getVrpResult() {
@@ -2607,6 +2621,17 @@ public class VrpSolutionNoDisAndTime {
         json.put("balanceStep", this.balanceStep);
 
         return json;
+    }
+
+    void setLimitTime(Matrix m) {
+        double maxTime = -1;
+        for (Integer i : m.existLineNO) {
+            double currTime = m.timeMap.get(i) + m.timeMapTwice.get(i);
+            if (currTime > maxTime) {
+                maxTime = currTime;
+            }
+        }
+        limitTime = maxTime;
     }
 
 }
