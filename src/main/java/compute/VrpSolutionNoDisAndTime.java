@@ -11,6 +11,7 @@ import kn.uni.voronoitreemap.j2d.Site;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.util.*;
 
@@ -322,7 +323,8 @@ public class VrpSolutionNoDisAndTime {
         });
 
         //初始化
-        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix(lineK1));
+//        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix(lineK1));
+        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix3(lineK1));
         int classNum = initMap.size();
         System.out.println("根据重量能分成 " + classNum + " 条路线");
 //        for (int i = 0; i < classNum; i++) {
@@ -344,75 +346,6 @@ public class VrpSolutionNoDisAndTime {
         matrixAll.matrixTwice = new HashMap<>(resTwice);
     }
 
-    HashMap<Integer, HashSet<Integer>> getInitMatrix2(List<PointToPoint> lineK1) {
-        int[] classIndex = new int[customerNum + 1];
-        for (int i = 1; i <= customerNum; i++) {
-            classIndex[i] = i;
-        }
-
-        for (int i = 0; i < lineK1.size(); i++) {
-            PointToPoint p = lineK1.get(i);
-            int index1 = classIndex[p.fromNo];
-            int index2 = classIndex[p.toNo];
-
-            if (index1 != index2 && !isOverWeight_part(classIndex, index1, index2)) {
-                mergeCustomers(classIndex, index1, index2);
-            }
-        }
-
-        HashMap<Integer, double[]> centerIndex = setClassCenter(classIndex);
-
-        HashSet<Integer> allIndex = new HashSet<>();
-        for (int i = 1; i <= customerNum; i++) {
-            allIndex.add(classIndex[i]);
-        }
-
-        while (allIndex.size() > 1) {
-            for (Integer index : allIndex) {
-                int closeIndex = -1;
-                double closeDis = 999999999;
-                for (Integer index2 : allIndex) {
-                    if (index.equals(index2)) continue;
-                    double currDis = getDistance(centerIndex.get(index)[0], centerIndex.get(index)[1],
-                            centerIndex.get(index2)[0], centerIndex.get(index2)[1]);
-                    if (closeDis > currDis) {
-                        closeDis = currDis;
-                        closeIndex = index2;
-                    }
-                }
-                if (closeIndex == -1) break;
-                if (!isOverWeight(classIndex, index, closeIndex)) {
-                    mergeCustomers(classIndex, index, closeIndex);
-                    allIndex.remove(closeIndex);
-                    setSingleClassCenter(classIndex, centerIndex, index, closeIndex);
-                } else {
-                    allIndex.remove(index);
-                }
-                break;
-            }
-        }
-
-
-        HashMap<Integer, HashSet<Integer>> result = new HashMap<>();
-        HashSet<Integer> allClass = new HashSet<>();
-        for (int i = 1; i <= customerNum; i++) {
-            allClass.add(classIndex[i]);
-        }
-
-        int classNo = 0;
-        for (Integer index : allClass) {
-            HashSet<Integer> currentClass = new HashSet<>();
-            for (int i = 1; i <= customerNum; i++) {
-                if (classIndex[i] == index) {
-                    currentClass.add(i);
-                }
-            }
-
-            result.put(classNo, currentClass);
-            classNo++;
-        }
-        return result;
-    }
 
     HashMap<Integer, double[]> setClassCenter(int[] classIndex) {
         HashMap<Integer, double[]> res = new HashMap<>();
@@ -483,12 +416,12 @@ public class VrpSolutionNoDisAndTime {
             }
         }
 
-        double mult = 10000;
+        double mult = 1000;
 
-        x_min *= mult;
-        x_max *= mult;
-        y_min *= mult;
-        y_max *= mult;
+        x_min = x_min * mult;
+        x_max = x_max * mult;
+        y_min = y_min * mult;
+        y_max = y_max * mult;
 
         PolygonSimple rootPolygon = new PolygonSimple();
         rootPolygon.add(x_min, y_min);
@@ -529,6 +462,50 @@ public class VrpSolutionNoDisAndTime {
             for (int j = 0; j < sites.size; j++) {
                 if (customerGpsX[i] * mult == sites.get(j).getX() && customerGpsY[i] * mult == sites.get(j).getY()) {
                     Site s = sites.get(j);
+
+//                    //精度误差矫正
+//                    double sX = s.getX(), sY = s.getY();
+//                    for (int k = 0; k < s.getNeighbours().size(); k++) {
+//                        Site neighbour = s.getNeighbours().get(k);
+//                        double neiX = neighbour.getX(), neiY = neighbour.getY();
+//                        boolean success = false;
+//
+//                        int lineNum = s.getPolygon().length;
+//                        for (int q = 0; q < lineNum; q++) {
+//                            double p1X = s.getPolygon().getXPoints()[q];
+//                            double p1Y = s.getPolygon().getYPoints()[q];
+//                            double p2X = s.getPolygon().getXPoints()[(q + 1) % lineNum];
+//                            double p2Y = s.getPolygon().getYPoints()[(q + 1) % lineNum];
+//
+//                            if (Math.abs(p1X - p2X) < 0.001 && Math.abs(p1Y - p2Y) < 0.001) {
+//                                continue;
+//                            }
+//
+//                            if (sX == neiX || p1X == p2X) {
+//                                if ((sX == neiX && p1Y == p2Y) || (p1X == p2X && sY == neiY)) {
+//                                    success = true;
+//                                    break;
+//                                }
+//                            } else {
+//                                double lineK1 = (neiY - sY) / (neiX - sX);
+//                                double lineK2 = (p1Y - p2Y) / (p1X - p2X);
+//                                BigDecimal b = new BigDecimal(-lineK1 * lineK2);
+//                                double res = b.setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue();
+//                                if (res == 1.00) {
+//                                    success = true;
+//                                    break;
+//                                }
+//                            }
+//                        }
+//
+//                        if (!success) {
+//                            ArrayList<Site> neighbours = s.getNeighbours();
+//                            neighbours.remove(k);
+//                            s.setNeighbours(neighbours);
+//                            k--;
+//                        }
+//                    }
+
                     orderSites.add(s);
                     break;
                 }
@@ -537,7 +514,6 @@ public class VrpSolutionNoDisAndTime {
 
         for (int i = 1; i <= customerNum; i++) {
             List<Integer> currentK1 = new ArrayList<>();
-
             List<Site> neighbours = new ArrayList<>(orderSites.get(i).getNeighbours());
 
             for (Site neighbour : neighbours) {
@@ -595,13 +571,6 @@ public class VrpSolutionNoDisAndTime {
             int index1 = classIndex[p.fromNo];
             int index2 = classIndex[p.toNo];
 
-            List<Integer> temp = new ArrayList<>();
-            for (int q = 1; q <= customerNum; q++) {
-                if (classIndex[q] == index1 || classIndex[q] == index2) {
-                    temp.add(q);
-                }
-            }
-
             if (index1 != index2 && !isOverWeight(classIndex, index1, index2)) {
                 mergeCustomers(classIndex, index1, index2);
             }
@@ -625,6 +594,250 @@ public class VrpSolutionNoDisAndTime {
             result.put(classNo, currentClass);
             classNo++;
         }
+        return result;
+    }
+
+    HashMap<Integer, HashSet<Integer>> getInitMatrix2(List<PointToPoint> lineK1) {
+        int[] classIndex = new int[customerNum + 1];
+        for (int i = 1; i <= customerNum; i++) {
+            classIndex[i] = i;
+        }
+
+        for (int i = 0; i < lineK1.size(); i++) {
+            PointToPoint p = lineK1.get(i);
+            int index1 = classIndex[p.fromNo];
+            int index2 = classIndex[p.toNo];
+
+            if (index1 != index2 && !isOverWeight_part(classIndex, index1, index2)) {
+                mergeCustomers(classIndex, index1, index2);
+            }
+        }
+
+        HashMap<Integer, double[]> centerIndex = setClassCenter(classIndex);
+
+        HashSet<Integer> allIndex = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            allIndex.add(classIndex[i]);
+        }
+
+        while (allIndex.size() > 1) {
+            for (Integer index : allIndex) {
+                int closeIndex = -1;
+                double closeDis = 999999999;
+                for (Integer index2 : allIndex) {
+                    if (index.equals(index2)) continue;
+                    double currDis = getDistance(centerIndex.get(index)[0], centerIndex.get(index)[1],
+                            centerIndex.get(index2)[0], centerIndex.get(index2)[1]);
+                    if (closeDis > currDis) {
+                        closeDis = currDis;
+                        closeIndex = index2;
+                    }
+                }
+                if (closeIndex == -1) break;
+                if (!isOverWeight(classIndex, index, closeIndex)) {
+                    mergeCustomers(classIndex, index, closeIndex);
+                    allIndex.remove(closeIndex);
+                    setSingleClassCenter(classIndex, centerIndex, index, closeIndex);
+                } else {
+                    allIndex.remove(index);
+                }
+                break;
+            }
+        }
+
+        HashMap<Integer, HashSet<Integer>> result = new HashMap<>();
+        HashSet<Integer> allClass = new HashSet<>();
+        for (int i = 1; i <= customerNum; i++) {
+            allClass.add(classIndex[i]);
+        }
+
+        int classNo = 0;
+        for (Integer index : allClass) {
+            HashSet<Integer> currentClass = new HashSet<>();
+            for (int i = 1; i <= customerNum; i++) {
+                if (classIndex[i] == index) {
+                    currentClass.add(i);
+                }
+            }
+
+            result.put(classNo, currentClass);
+            classNo++;
+        }
+        return result;
+    }
+
+    //想法：取当前集群中一阶出现最多次的点，次数相同取距离小的
+    HashMap<Integer, HashSet<Integer>> getInitMatrix3(List<PointToPoint> lineK1) {
+        HashMap<Integer, HashSet<Integer>> result = new HashMap<>();
+        int currentClass = 0;
+
+        HashSet<Integer> existPoints = new HashSet<>();
+        int furthestIndex = -1;
+        double furthestDis = -1;
+
+        for (int i = 1; i <= customerNum; i++) {
+            existPoints.add(i);
+            double timeTemp = time[0][i] + time[i][0];
+
+            if (timeTemp > furthestDis) {
+                furthestIndex = i;
+                furthestDis = timeTemp;
+            }
+        }
+
+//        double[][] aaa = new double[100][2];
+
+        //初始集群，先取最远的点
+        HashSet<Integer> currentCluster = new HashSet<>();
+        currentCluster.add(furthestIndex);
+//        aaa[currentCluster.size() - 1][0] = customerGpsX[furthestIndex] * 0.001 + 160;
+//        aaa[currentCluster.size() - 1][1] = customerGpsY[furthestIndex] * 0.001 + 0;
+        existPoints.remove(furthestIndex);
+
+        while (!existPoints.isEmpty()) {
+            HashMap<Integer, K1Data> showup = new HashMap<>();
+            //iii:当前已有集群中的点
+            for (Integer iii : currentCluster) {
+                List<Integer> currentK1 = k1.get(iii);
+                //index:向外扩张寻找的点
+                for (Integer index : currentK1) {
+                    if (!existPoints.contains(index) || currentCluster.contains(index)) continue;
+
+                    if (showup.containsKey(index)) {
+                        K1Data currentK1Data = showup.get(index);
+                        currentK1Data.appearNum++;
+//                        double timeTemp = time[iii][index] + time[index][iii];
+
+                        HashSet<Integer> temp = new HashSet<>(currentCluster);
+                        temp.add(index);
+                        double timeTemp = Math.min(getTimeSingleLine(tsp(temp)), getTimeSingleLine(savingAlgorithm(temp)));
+                        if (timeTemp < currentK1Data.dis) {
+                            currentK1Data.dis = timeTemp;
+                        }
+                    } else {
+//                        K1Data newK1Data = new K1Data(index, 1, time[iii][index] + time[index][iii]);
+
+                        HashSet<Integer> temp = new HashSet<>(currentCluster);
+                        temp.add(index);
+                        double timeTemp = Math.min(getTimeSingleLine(tsp(temp)), getTimeSingleLine(savingAlgorithm(temp)));
+                        K1Data newK1Data = new K1Data(index, 1, timeTemp);
+
+                        showup.put(index, newK1Data);
+                    }
+                }
+            }
+
+            //showup完成，按照1.次数大到小 2.距离近到远 3.和中心的距离远到近 排序
+            ArrayList<K1Data> showupArr = new ArrayList<>();
+            Collection<K1Data> values = showup.values();
+            Iterator<K1Data> it = values.iterator();
+            while (it.hasNext()) {
+                showupArr.add(it.next());
+            }
+            Collections.sort(showupArr, new Comparator<K1Data>() {
+                @Override
+                public int compare(K1Data p1, K1Data p2) {
+                    if (p1.appearNum < p2.appearNum) {
+                        return 1;
+                    } else if (p1.appearNum > p2.appearNum) {
+                        return -1;
+                    } else {
+                        if (p1.dis > p2.dis) {
+                            return 1;
+                        } else if (p1.dis < p2.dis) {
+                            return -1;
+                        } else {
+                            double dis1 = time[0][p1.index] + time[p1.index][0];
+                            double dis2 = time[0][p2.index] + time[p2.index][0];
+                            if (dis1 < dis2) {
+                                return 1;
+                            } else if (dis1 > dis2) {
+                                return -1;
+                            } else {
+                                return 0;
+                            }
+                        }
+                    }
+                }
+            });
+
+            boolean success = false;
+            for (K1Data k1Data : showupArr) {
+                HashSet<Integer> temp = new HashSet<>(currentCluster);
+                temp.add(k1Data.index);
+
+                if (getWeightSingleLine(new ArrayList<>(temp)) <= avgLimitWeight
+//                        && getTimeSingleLine(tsp(temp)) <= limitTime * 1.3
+//                        && getTimeSingleLine(savingAlgorithm(temp)) <= limitTime * 1.3
+                        ) {
+                    currentCluster.add(k1Data.index);
+//                    aaa[currentCluster.size() - 1][0] = customerGpsX[k1Data.index] * 0.001 + 160;
+//                    aaa[currentCluster.size() - 1][1] = customerGpsY[k1Data.index] * 0.001 + 0;
+                    existPoints.remove(k1Data.index);
+
+                    success = true;
+                    break;
+                }
+            }
+
+            if (!success) {
+                result.put(currentClass, currentCluster);
+                currentClass++;
+//                System.out.println(Arrays.deepToString(aaa) + ",");
+
+                currentCluster = new HashSet<>();
+                if (showupArr.size() == 0) {
+                    //如果没有一阶了，
+                    furthestIndex = -1;
+                    furthestDis = -1;
+                    int furthestK1Num = 999;
+                    for (Integer index : existPoints) {
+                        ArrayList<Integer> currK1 = new ArrayList<>(k1.get(index));
+                        currK1.removeAll(existPoints);
+
+                        double timeTemp = time[0][index] + time[index][0];
+                        int k1NumTemp = currK1.size();
+                        if (timeTemp > furthestDis || (timeTemp == furthestDis && k1NumTemp < furthestK1Num)) {
+                            furthestIndex = index;
+                            furthestDis = timeTemp;
+                            furthestK1Num = k1NumTemp;
+                        }
+                    }
+
+                    currentCluster.add(furthestIndex);
+//                    aaa[currentCluster.size() - 1][0] = customerGpsX[furthestIndex] * 0.001 + 160;
+//                    aaa[currentCluster.size() - 1][1] = customerGpsY[furthestIndex] * 0.001 + 0;
+                    existPoints.remove(furthestIndex);
+                } else {
+                    //取dis最大的，如果一样就取appearNum更小的，此时appearNum指剩下的k1数量,dis指与中心的距离
+                    for (K1Data k1Data : showupArr) {
+                        int n = 0;
+                        for (Integer index : k1.get(k1Data.index)) {
+                            if (existPoints.contains(index)) {
+                                n++;
+                            }
+                        }
+                        k1Data.appearNum = n;
+                        k1Data.dis = time[0][k1Data.index] + time[k1Data.index][0];
+                    }
+                    K1Data choose = new K1Data(-1, 999, -1);
+                    for (K1Data k1Data : showupArr) {
+                        if (k1Data.dis > choose.dis ||
+                                (k1Data.dis == choose.dis && k1Data.appearNum < choose.appearNum)) {
+                            choose = k1Data;
+                        }
+                    }
+
+                    currentCluster.add(choose.index);
+//                    aaa[currentCluster.size() - 1][0] = customerGpsX[choose.index] * 0.001 + 160;
+//                    aaa[currentCluster.size() - 1][1] = customerGpsY[choose.index] * 0.001 + 0;
+                    existPoints.remove(choose.index);
+                }
+            }
+
+        }
+        result.put(currentClass, currentCluster);
+
         return result;
     }
 
@@ -1277,18 +1490,6 @@ public class VrpSolutionNoDisAndTime {
         return res;
     }
 
-    double getDistanceSingleLine(List<Integer> line) {
-        if (line.isEmpty()) return 0;
-
-        double res = 0;
-        res += distance[0][line.get(0)];
-        for (int i = 1; i < line.size(); i++) {
-            res += distance[line.get(i - 1)][line.get(i)];
-        }
-        res += distance[line.get(line.size() - 1)][0];
-        return res;
-    }
-
     double getWeightSingleLine(List<Integer> line) {
         double res = 0;
         for (int i = 0; i < line.size(); i++) {
@@ -1297,19 +1498,65 @@ public class VrpSolutionNoDisAndTime {
         return res;
     }
 
-    int getLongestClassIndex(HashSet<Integer> avaliableLines) {
-        double maxDisCenter = 0;
-        int longestClassIndex = -1;
-        for (Integer i : avaliableLines) {
-            if (matrixAll.centerDisMap.get(i) > maxDisCenter) {
-                longestClassIndex = i;
-                maxDisCenter = matrixAll.centerDisMap.get(i);
+//    int getLongestClassIndex(HashSet<Integer> avaliableLines) {
+//        double maxDisCenter = 0;
+//        int longestClassIndex = -1;
+//        for (Integer i : avaliableLines) {
+//            if (matrixAll.centerDisMap.get(i) > maxDisCenter) {
+//                longestClassIndex = i;
+//                maxDisCenter = matrixAll.centerDisMap.get(i);
+//            }
+//        }
+//        return longestClassIndex;
+//    }
+
+    int getLongestClassIndex(HashSet<Integer> avaliableCustomers, Integer lastIndex) {
+        if (lastIndex == -1) return 0;
+
+        List<Integer> lastRoute = matrixAll.matrix.get(lastIndex);
+        HashSet<Integer> k1Set = new HashSet<>();
+        for (Integer index : lastRoute) {
+            k1Set.addAll(k1.get(index));
+        }
+        k1Set.retainAll(avaliableCustomers);
+
+        int res = -1;
+        double maxDisFromCenter = 0;
+        int minLeftK1 = 9999999;
+        for (Integer index : k1Set) {
+            int routeIndex = matrixAll.customerLineNO.get(index);
+            double disFromCenter = time[0][index] + time[index][0];
+            HashSet<Integer> leftK1 = new HashSet<>(k1.get(index));
+            leftK1.retainAll(avaliableCustomers);
+            int leftK1Num = leftK1.size();
+
+            if (disFromCenter > maxDisFromCenter || (disFromCenter == maxDisFromCenter && leftK1Num < minLeftK1)) {
+                res = routeIndex;
+                maxDisFromCenter = disFromCenter;
+                minLeftK1 = leftK1Num;
             }
         }
-        return longestClassIndex;
+
+        if (res != -1) {
+            return res;
+        } else {
+            Integer longestIndex = -1;
+            double longestDis = 0;
+            for (Integer index : avaliableCustomers) {
+                double dis = time[0][index] + time[index][0];
+                if (dis > longestDis) {
+                    longestDis = dis;
+                    longestIndex = index;
+                }
+            }
+            return matrixAll.customerLineNO.get(longestIndex);
+        }
     }
 
+
     void getInitLinesSlowly() {
+        evaluate(matrixAll);
+
         //还没定的客户，size为0算法停止
         HashSet avaliableCustomers = new HashSet();
         for (int i = 1; i <= customerNum; i++) {
@@ -1325,19 +1572,15 @@ public class VrpSolutionNoDisAndTime {
         boolean nextClass = true;
         boolean isLocalSearch = false;//是否已开始n-opt
         int longestClassIndex = -1;
-        double timeMoreBeforeLocalSearch = 0.05 * limitTime;
-        double distanceMoreBeforeLocalSearch = 0.1 * limitDistance;
+        double timeMoreBeforeLocalSearch = 0.1 * limitTime;
 
         List<Integer> lineTSP = new ArrayList<>();//
         List<Integer> lineSaving = new ArrayList<>();//
 
         while (avaliableCustomers.size() > 0) {
-//            System.out.println(getDistance(matrixAll.centerGPSMap.get(0)[0], matrixAll.centerGPSMap.get(0)[1],
-//                    matrixAll.centerGPSMap.get(4)[0], matrixAll.centerGPSMap.get(4)[1]));
-//            System.out.println(getDistance(matrixAll.centerGPSMap.get(3)[0], matrixAll.centerGPSMap.get(3)[1],
-//                    matrixAll.centerGPSMap.get(4)[0], matrixAll.centerGPSMap.get(4)[1]));
             if (nextClass) {
-                longestClassIndex = getLongestClassIndex(avaliableLines);
+//                longestClassIndex = getLongestClassIndex(avaliableLines);
+                longestClassIndex = getLongestClassIndex(avaliableCustomers, longestClassIndex);
                 lineTSP = new ArrayList<>();//
                 lineSaving = new ArrayList<>();//
             }
@@ -1349,9 +1592,7 @@ public class VrpSolutionNoDisAndTime {
                 line = new ArrayList<>(tsp(matrixAll.matrix.get(longestClassIndex)));
             }
 
-
             if (getTimeSingleLine(line) <= limitTime + timeMoreBeforeLocalSearch
-                    && getDistanceSingleLine(line) <= limitDistance + distanceMoreBeforeLocalSearch
                     && getWeightSingleLine(line) <= avgLimitWeight) {
 //                System.out.println("longestClassIndex: " + longestClassIndex + "     line.size: " + line.size());
                 if (isLocalSearch) {//
@@ -1377,10 +1618,9 @@ public class VrpSolutionNoDisAndTime {
 
                 matrixAll.matrix.put(longestClassIndex, line);
 
-                if (getTimeSingleLine(line) <= limitTime && getDistanceSingleLine(line) <= limitDistance
-                        && getWeightSingleLine(line) <= avgLimitWeight) {
+                if (getTimeSingleLine(line) <= limitTime && getWeightSingleLine(line) <= avgLimitWeight) {
                     int lineLength = line.size();
-                    avaliableLines = new HashSet(borrowIn(longestClassIndex, avaliableLines, avaliableCustomers));
+                    avaliableLines = new HashSet(borrowInVoronoi(longestClassIndex, avaliableLines, avaliableCustomers));
                     if (lineLength < matrixAll.matrix.get(longestClassIndex).size()) {//成功借进
                         evaluate(matrixAll);
                         nextClass = false;
@@ -1392,7 +1632,7 @@ public class VrpSolutionNoDisAndTime {
 
                     } else {//初步路线完成，开始计算重量下平均成本
 //                        System.out.println("初步路线完成，开始计算重量下平均成本 " + longestClassIndex + " " + avaliableLines.toString());
-                        avaliableLines = new HashSet(decideCarType(longestClassIndex, avaliableLines));
+                        avaliableLines = new HashSet(decideCarType(longestClassIndex, avaliableLines, avaliableCustomers));
 
                         line = new ArrayList<>(matrixAll.matrix.get(longestClassIndex));
                         if (lineLength > line.size()) {
@@ -1405,10 +1645,10 @@ public class VrpSolutionNoDisAndTime {
                         avaliableCustomers.removeAll(line);
                         nextClass = true;
                         isLocalSearch = false;
-//                        System.out.println("最终路线完成 " + matrixAll.matrix.toString());
+//                        System.out.println("最终路线完成 " + longestClassIndex);
                     }
                 } else {
-                    avaliableLines = new HashSet(borrowOut(longestClassIndex, avaliableLines));
+                    avaliableLines = new HashSet(borrowOutVoronoi(longestClassIndex, avaliableLines, avaliableCustomers));
                     evaluate(matrixAll);
                     nextClass = false;
 
@@ -1418,7 +1658,7 @@ public class VrpSolutionNoDisAndTime {
                     lineSaving.removeAll(temp);//
                 }
             } else {
-                avaliableLines = new HashSet(borrowOut(longestClassIndex, avaliableLines));
+                avaliableLines = new HashSet(borrowOutVoronoi(longestClassIndex, avaliableLines, avaliableCustomers));
                 evaluate(matrixAll);
                 nextClass = false;
 
@@ -1430,8 +1670,9 @@ public class VrpSolutionNoDisAndTime {
         }
     }
 
-    HashSet<Integer> decideCarType(int dealIndex, HashSet<Integer> avaliableLines) {
-//        List<Integer> dealLine = new ArrayList<>(matrixAll.matrix.get(dealIndex));
+    HashSet<Integer> decideCarType(int dealIndex, HashSet<Integer> avaliableLines, HashSet<Integer> avaliableCustomers) {
+        HashSet<Integer> avaliable = new HashSet<>(avaliableCustomers);
+
         double weight = matrixAll.weightMap.get(dealIndex);
         int initCarIndex = -1;
         for (int i = 0; i < carTypeNum; i++) {
@@ -1481,7 +1722,11 @@ public class VrpSolutionNoDisAndTime {
 //        System.out.println(dealIndex + ": 初始重量：" + weight + " 选择车型：" + carLimitWeightArr[finalCarIndex]);
 
         while (weight > carLimitWeightArr[finalCarIndex]) {
-            avaliableLines = new HashSet(borrowOut(dealIndex, avaliableLines));
+            List<Integer> beforeOut = new ArrayList<>(matrixAll.matrix.get(dealIndex));
+            avaliableLines = new HashSet(borrowOutVoronoi(dealIndex, avaliableLines, avaliable));
+            beforeOut.removeAll(matrixAll.matrix.get(dealIndex));
+            avaliable.addAll(beforeOut);
+
             evaluate(matrixAll);
             weight = matrixAll.weightMap.get(dealIndex);
         }
@@ -1595,6 +1840,112 @@ public class VrpSolutionNoDisAndTime {
         return avaliableLines;
     }
 
+    HashSet<Integer> borrowOutVoronoi(int dealIndex, HashSet<Integer> avaliableLines, HashSet<Integer> avaliableCustomers) {
+        List<Integer> dealLine = matrixAll.matrix.get(dealIndex);
+
+        if (avaliableLines.size() == 1) {//如果没有路线可以借出了，就新开一条路借出，借出离中心最近的点
+            int size = matrixAll.matrix.size();
+            List<Integer> newLine = new ArrayList<>();
+            double minTime = 99999999;
+            int minTimeCustomerNO = 0;
+            for (Integer customerNO : matrixAll.matrix.get(dealIndex)) {
+                double curTime = time[0][customerNO] + time[customerNO][0] + waitTimeArr[customerNO];
+                if (curTime < minTime) {
+                    minTime = curTime;
+                    minTimeCustomerNO = customerNO;
+                }
+            }
+            newLine.add(minTimeCustomerNO);
+            matrixAll.matrix.put(size, newLine);
+            matrixAll.matrixTwice.put(size, new ArrayList<Integer>());
+
+            dealLine.remove(new Integer(minTimeCustomerNO));
+
+            avaliableLines.add(size);
+
+//            System.out.println(dealIndex + " 给 " + size + " 借出 "
+//                    + minTimeCustomerNO + " " + customerIds[minTimeCustomerNO] + " " + dealLine.toString());
+        } else {
+            List<Integer> avaliable = new ArrayList<>(avaliableCustomers);
+            avaliable.removeAll(dealLine);
+
+            //取 1：leftK1最大，若一样则 2：dis最小 的点借出
+            K1Data choose = new K1Data(-1, 1, 999999999);
+            Integer outToIndex = -1;//最近的外点，用于知道要借出给哪辆车
+            for (Integer index : dealLine) {
+                List<Integer> leftK1 = new ArrayList<>(k1.get(index));
+                leftK1.retainAll(avaliable);
+
+                double minDis = 99999999;
+                Integer minIndex = -1;
+                for (Integer i : leftK1) {
+                    double disTemp = time[i][index] + time[index][i];
+                    if (disTemp < minDis) {
+                        minDis = disTemp;
+                        minIndex = i;
+                    }
+                }
+                if (leftK1.size() > choose.appearNum
+                        || (leftK1.size() == choose.appearNum && minDis < choose.dis)) {
+                    choose = new K1Data(index, leftK1.size(), minDis);
+                    outToIndex = minIndex;
+                }
+            }
+
+            if (outToIndex == -1) {
+                //如果没有一阶外点了
+                double closeClassCenterDis = 999999999;
+                int closeClassCenterIndex = 0;
+                double dealCenterX = matrixAll.centerGPSMap.get(dealIndex)[0];
+                double dealCenterY = matrixAll.centerGPSMap.get(dealIndex)[1];
+
+                for (Integer lineNO : avaliableLines) {
+                    if (lineNO != dealIndex) {
+                        double curClassCenterDis = getDistance(dealCenterX, dealCenterY,
+                                matrixAll.centerGPSMap.get(lineNO)[0], matrixAll.centerGPSMap.get(lineNO)[1]);
+
+                        if (curClassCenterDis < closeClassCenterDis) {
+                            closeClassCenterIndex = lineNO;
+                            closeClassCenterDis = curClassCenterDis;
+                        }
+                    }
+                }
+
+                List<Integer> closeRoute = tsp(matrixAll.matrix.get(closeClassCenterIndex));
+                double minTime = 999999999;
+                Integer custIndex = -1;
+                for (Integer index : dealLine) {
+                    List<Integer> tempRoute = addCustomerToLine(closeRoute, index);
+                    double tempTime = getTimeSingleLine(tempRoute);
+                    if (tempTime < minTime) {
+                        minTime = tempTime;
+                        custIndex = index;
+                    }
+                }
+
+                List<Integer> outToLine = matrixAll.matrix.get(closeClassCenterIndex);
+
+                dealLine.remove(new Integer(custIndex));
+                outToLine.add(custIndex);
+
+//                System.out.println(dealIndex + " 给 " + closeClassCenterIndex + " 借出 "
+//                        + custIndex + " " + customerIds[custIndex] + " " + dealLine.toString());
+            } else {
+                Integer index = choose.index;
+                Integer outToLineNo = matrixAll.customerLineNO.get(outToIndex);
+                List<Integer> outToLine = matrixAll.matrix.get(outToLineNo);
+
+                dealLine.remove(new Integer(index));
+                outToLine.add(index);
+
+//                System.out.println(dealIndex + " 给 " + outToLineNo + " 借出 "
+//                        + index + " " + customerIds[index] + " " + dealLine.toString());
+            }
+        }
+
+        return avaliableLines;
+    }
+
     HashSet<Integer> borrowIn(int dealIndex, HashSet<Integer> avaliableLines, HashSet<Integer> avaliableCustomers) {
         if (avaliableLines.size() == 1) return avaliableLines;
 
@@ -1628,7 +1979,7 @@ public class VrpSolutionNoDisAndTime {
             if (getDistance(dealCenterX, dealCenterY, customerGpsX[customerNO], customerGpsY[customerNO]) * 1.5
                     + getDistance(centerX, centerY, customerGpsX[customerNO], customerGpsY[customerNO]) * 0.5
                     <= getDistance(dealCenterX, dealCenterY, centerX, centerY) + maxDis * 2
-                    || time[0][customerNO] + time[customerNO][0] <= 1500) {
+                    || time[0][customerNO] + time[customerNO][0] <= limitTime / 16.0) {
                 List<Integer> temp = addCustomerToLine(dealLine, customerNO);
                 if (getTimeSingleLine(temp) <= limitTime) {
                     readyCustomers.add(customerNO);
@@ -1654,8 +2005,7 @@ public class VrpSolutionNoDisAndTime {
 
             for (Integer customerNO : readyCustomers) {
                 List<Integer> temp = addCustomerToLine(dealLine, customerNO);
-                if (getDistanceSingleLine(temp) <= limitDistance
-                        && getTimeSingleLine(temp) <= limitTime && getWeightSingleLine(temp) <= avgLimitWeight) {
+                if (getTimeSingleLine(temp) <= limitTime && getWeightSingleLine(temp) <= avgLimitWeight) {
                     for (Integer lineNO : avaliableLines) {
                         List<Integer> line = matrixAll.matrix.get(lineNO);
                         if (line.indexOf(customerNO) != -1) {
@@ -1672,6 +2022,125 @@ public class VrpSolutionNoDisAndTime {
                     matrixAll.matrix.put(dealIndex, temp);
                     break;
                 }
+            }
+        }
+        return avaliableLines;
+    }
+
+    HashSet<Integer> borrowInVoronoi(int dealIndex, HashSet<Integer> avaliableLines, HashSet<Integer> avaliableCustomers) {
+        if (avaliableLines.size() == 1) return avaliableLines;
+
+        List<Integer> dealLine = new ArrayList<>(matrixAll.matrix.get(dealIndex));
+        List<Integer> avaliable = new ArrayList<>(avaliableCustomers);
+        avaliable.removeAll(dealLine);
+        HashMap<Integer, K1Data> readyCustomersMap = new HashMap<>();
+
+        for (Integer customerNO : dealLine) {
+            for (Integer index : k1.get(customerNO)) {
+                if (avaliable.contains(index)) {
+                    if (!readyCustomersMap.containsKey(index)) {
+                        List<Integer> leftK1 = new ArrayList<>(k1.get(index));
+                        leftK1.retainAll(dealLine);
+                        K1Data k1data = new K1Data(index, leftK1.size(), time[customerNO][index] + time[index][customerNO]);
+                        readyCustomersMap.put(index, k1data);
+                    } else {
+                        double tempDis = time[customerNO][index] + time[index][customerNO];
+                        if (tempDis < readyCustomersMap.get(index).dis) {
+                            readyCustomersMap.get(index).dis = tempDis;
+                        }
+                    }
+                }
+            }
+        }
+        ArrayList<K1Data> readyCustomersArr = new ArrayList<>();
+        Collection<K1Data> values = readyCustomersMap.values();
+        Iterator<K1Data> it = values.iterator();
+        while (it.hasNext()) {
+            readyCustomersArr.add(it.next());
+        }
+        //排序 1：leftK1从大到小 2：dis从小到大
+        Collections.sort(readyCustomersArr, new Comparator<K1Data>() {
+            @Override
+            public int compare(K1Data p1, K1Data p2) {
+                if (p1.appearNum < p2.appearNum) {
+                    return 1;
+                } else if (p1.appearNum > p2.appearNum) {
+                    return -1;
+                } else {
+                    if (p1.dis > p2.dis) {
+                        return 1;
+                    } else if (p1.dis < p2.dis) {
+                        return -1;
+                    } else {
+                        return 0;
+                    }
+                }
+            }
+        });
+
+        List<Integer> readyCustomers = new ArrayList<>();
+        if (readyCustomersArr.size() == 0) {
+            final double dealCenterX = matrixAll.centerGPSMap.get(dealIndex)[0];
+            final double dealCenterY = matrixAll.centerGPSMap.get(dealIndex)[1];
+
+            double maxDis = 0;
+            for (int i = 0; i < dealLine.size(); i++) {
+                double dis = getDistance(dealCenterX, dealCenterY, customerGpsX[dealLine.get(i)], customerGpsY[dealLine.get(i)]);
+
+                if (dis > maxDis) {
+                    maxDis = dis;
+                }
+            }
+
+            double centerX = customerGpsX[0];
+            double centerY = customerGpsY[0];
+
+            for (Integer customerNO : avaliable) {
+                if (getDistance(dealCenterX, dealCenterY, customerGpsX[customerNO], customerGpsY[customerNO]) * 1.5
+                        + getDistance(centerX, centerY, customerGpsX[customerNO], customerGpsY[customerNO]) * 0.5
+                        <= getDistance(dealCenterX, dealCenterY, centerX, centerY) + maxDis * 2
+                        || time[0][customerNO] + time[customerNO][0] <= limitTime / 16.0) {
+                    List<Integer> temp = addCustomerToLine(dealLine, customerNO);
+                    if (getTimeSingleLine(temp) <= limitTime) {
+                        readyCustomers.add(customerNO);
+                    }
+                }
+            }
+
+            Collections.sort(readyCustomers, new Comparator<Integer>() {
+                @Override
+                public int compare(Integer p1, Integer p2) {
+                    double dis1 = getDistance(dealCenterX, dealCenterY, customerGpsX[p1], customerGpsY[p1]);
+                    double dis2 = getDistance(dealCenterX, dealCenterY, customerGpsX[p2], customerGpsY[p2]);
+                    if (dis1 > dis2) {
+                        return 1;
+                    } else if (dis1 < dis2) {
+                        return -1;
+                    } else {
+                        return 0;
+                    }
+                }
+            });
+        } else {
+            for (K1Data k1data : readyCustomersArr) {
+                readyCustomers.add(k1data.index);
+            }
+        }
+
+        for (Integer customerNO : readyCustomers) {
+            List<Integer> temp = addCustomerToLine(dealLine, customerNO);
+            if (getTimeSingleLine(temp) <= limitTime && getWeightSingleLine(temp) <= avgLimitWeight) {
+                Integer lineNO = matrixAll.customerLineNO.get(customerNO);
+                List<Integer> line = matrixAll.matrix.get(lineNO);
+//                System.out.println(dealIndex + " 从 " + lineNO + " 借进客户 " + customerNO + " " + customerIds[customerNO]);
+                line.remove(new Integer(customerNO));
+//                System.out.println(" " + matrixAll.matrix.get(lineNO));
+                if (line.isEmpty()) {
+//                    System.out.println("line.isEmpty()  " + lineNO);
+                    avaliableLines.remove(lineNO);
+                }
+                matrixAll.matrix.put(dealIndex, temp);
+                break;
             }
         }
         return avaliableLines;
@@ -1718,6 +2187,8 @@ public class VrpSolutionNoDisAndTime {
         HashMap<Integer, Double> centerDisMapTwice = new HashMap<>();
         HashMap<Integer, Double[]> centerGPSMapTwice = new HashMap<>();
 
+        HashMap<Integer, Integer> customerLineNO = new HashMap<>();
+
         double timeAll = 0;//总时间
         double distanceAll = 0;//总路程
         double costAll = 0;
@@ -1745,12 +2216,16 @@ public class VrpSolutionNoDisAndTime {
                 avgX += customerGpsX[currentList.get(0)];
                 avgY += customerGpsY[currentList.get(0)];
 
+                customerLineNO.put(currentList.get(0), i);
+
                 for (int j = 1; j < currentList.size(); j++) {
                     currentTime += time[currentList.get(j - 1)][currentList.get(j)] + waitTimeArr[currentList.get(j)];
                     currentDistance += distance[currentList.get(j - 1)][currentList.get(j)];
                     currentWeight += weightArr[currentList.get(j)];
                     avgX += customerGpsX[currentList.get(j)];
                     avgY += customerGpsY[currentList.get(j)];
+
+                    customerLineNO.put(currentList.get(j), i);
                 }
                 currentTime += time[currentList.get(currentList.size() - 1)][0];
                 currentDistance += distance[currentList.get(currentList.size() - 1)][0];
@@ -1792,12 +2267,16 @@ public class VrpSolutionNoDisAndTime {
                 avgX += customerGpsX[currentList.get(0)];
                 avgY += customerGpsY[currentList.get(0)];
 
+                customerLineNO.put(currentList.get(0), i);
+
                 for (int j = 1; j < currentList.size(); j++) {
                     currentTime += time[currentList.get(j - 1)][currentList.get(j)] + waitTimeArr[currentList.get(j)];
                     currentDistance += distance[currentList.get(j - 1)][currentList.get(j)];
                     currentWeight += weightArr[currentList.get(j)];
                     avgX += customerGpsX[currentList.get(j)];
                     avgY += customerGpsY[currentList.get(j)];
+
+                    customerLineNO.put(currentList.get(j), i);
                 }
                 currentTime += time[currentList.get(currentList.size() - 1)][0];
                 currentDistance += distance[currentList.get(currentList.size() - 1)][0];
@@ -1845,6 +2324,8 @@ public class VrpSolutionNoDisAndTime {
         m.centerDisMapTwice = new HashMap<>(centerDisMap);
         m.centerGPSMapTwice = new HashMap<>(centerGPSMap);
 
+        m.customerLineNO = new HashMap<>(customerLineNO);
+
         m.costAll = costAll;
         m.timeAll = timeAll;
         m.distanceAll = distanceAll;
@@ -1874,7 +2355,7 @@ public class VrpSolutionNoDisAndTime {
         double maxTime = -1;
         for (Integer i : m.existLineNO) {
             System.out.println("i：" + i);
-            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时");
+            System.out.println("工作时间：" + (m.timeMap.get(i) + m.timeMapTwice.get(i)) / 3600 + " 小时 / " + limitTime / 3600);
             System.out.println("运输里程：" + (m.distanceMap.get(i) + m.distanceTwice.get(i)) + " 公里");
             System.out.println("一次运输客户数量：" + m.matrix.get(i).size());
             System.out.println("一次运输载重：" + m.weightMap.get(i) + " / 车型：" + carLimitWeightArr[m.chooseCar.get(i)]);
@@ -2029,7 +2510,6 @@ public class VrpSolutionNoDisAndTime {
                         }
                         currentTwiceLine.add(minTimeCustomerNO);
                         if (getTimeSingleLine(currentTwiceLine) + onceTime + twiceLoadingTime <= limitTime
-                                && getDistanceSingleLine(currentTwiceLine) <= limitDistance
                                 && getWeightSingleLine(currentTwiceLine) <= carWeight) {
                             limitLine.remove(new Integer(minTimeCustomerNO));
                             matrixAll.matrix.get(limitLineNO).remove(new Integer(minTimeCustomerNO));
@@ -2079,7 +2559,6 @@ public class VrpSolutionNoDisAndTime {
 
                             currentTwiceLine = new ArrayList<>(localSearch(currentTwiceLine));
                             if (getTimeSingleLine(currentTwiceLine) + onceTime + twiceLoadingTime <= limitTime
-                                    && getDistanceSingleLine(currentTwiceLine) <= limitDistance
                                     && getWeightSingleLine(currentTwiceLine) <= carWeight) {
 
                                 limitLine.remove(new Integer(customerNO[j]));
@@ -2171,15 +2650,7 @@ public class VrpSolutionNoDisAndTime {
                     lastLineOnce = new ArrayList<>(localSearch(lastLineOnce));
                     lastLineTwice.remove(new Integer(customerNO[i]));
 
-                    double currTime;
-                    if (lastLineTwice.isEmpty()) {
-                        currTime = getTimeSingleLine(lastLineOnce);
-                    } else {
-                        currTime = getTimeSingleLine(lastLineOnce) + getTimeSingleLine(lastLineTwice) + twiceLoadingTime;
-                    }
-
-                    if (currTime <= limitTime
-                            && getDistanceSingleLine(lastLineOnce) + getDistanceSingleLine(lastLineTwice) <= limitDistance
+                    if (getTimeSingleLine(lastLineOnce) + getTimeSingleLine(lastLineTwice) + twiceLoadingTime <= limitTime
                             && getWeightSingleLine(lastLineOnce) <= carLimitWeightArr[carIndex]) {
                         success = true;
                     } else {
@@ -2273,7 +2744,7 @@ public class VrpSolutionNoDisAndTime {
                 for (Integer outLineNO : lineNO) {
                     if (banTable.contains(outLineNO)) continue;
 
-                    List<Integer> maxLine = new ArrayList<>();
+                    List<Integer> maxLine;
                     if (m.matrixTwice.get(outLineNO).isEmpty()) {
                         maxLine = new ArrayList<>(m.matrix.get(outLineNO));
                     } else {
@@ -2292,7 +2763,6 @@ public class VrpSolutionNoDisAndTime {
 
                     minLine.add(closestCustNO);
                     if (m.timeMap.get(minLineNO) + twiceLoadingTime + getTimeSingleLine(minLine) <= limitTime
-                            && getDistanceSingleLine(minLine) <= limitDistance
                             && getWeightSingleLine(minLine) <= carLimitWeightArr[m.chooseCar.get(minLineNO)]) {
                         success = true;
                         m.matrixTwice.put(minLineNO, minLine);
@@ -2347,7 +2817,7 @@ public class VrpSolutionNoDisAndTime {
                 for (Integer outLineNO : lineNO) {
                     if (banTable.contains(outLineNO)) continue;
 
-                    List<Integer> outLine = new ArrayList<>();
+                    List<Integer> outLine;
                     if (m.matrixTwice.get(outLineNO).isEmpty()) {
                         outLine = new ArrayList<>(m.matrix.get(outLineNO));
                     } else {
@@ -2378,7 +2848,6 @@ public class VrpSolutionNoDisAndTime {
                         minLine = addCustomerToLine(minLine, customerNO);
 
                         if (m.timeMap.get(minLineNO) + twiceLoadingTime + getTimeSingleLine(minLine) <= limitTime
-                                && getDistanceSingleLine(minLine) <= limitDistance
                                 && getWeightSingleLine(minLine) <= carLimitWeightArr[m.chooseCar.get(minLineNO)]) {
                             success = true;
                             m.matrixTwice.put(minLineNO, minLine);
@@ -2465,9 +2934,10 @@ public class VrpSolutionNoDisAndTime {
         outputFinally(matrixAll);
         System.out.println("选择车型并考虑时间、路程限制的计算用时：" + timeGetInitLines / 1000 + " s");
         System.out.println("------------------------------------------------");
+        outputIdeaData(matrixAll);
         //---------------------------------------------------------------
 
-        setLimitTime(matrixAll);
+//        setLimitTime(matrixAll);
 
         if (this.twiceStep) {
             System.out.println("------------------------------------------------");
@@ -2621,17 +3091,6 @@ public class VrpSolutionNoDisAndTime {
         json.put("balanceStep", this.balanceStep);
 
         return json;
-    }
-
-    void setLimitTime(Matrix m) {
-        double maxTime = -1;
-        for (Integer i : m.existLineNO) {
-            double currTime = m.timeMap.get(i) + m.timeMapTwice.get(i);
-            if (currTime > maxTime) {
-                maxTime = currTime;
-            }
-        }
-        limitTime = maxTime;
     }
 
 }

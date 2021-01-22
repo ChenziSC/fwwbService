@@ -445,7 +445,8 @@ public class VrpSolution {
         });
 
         //初始化
-        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix(lineK1));
+//        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix(lineK1));
+        HashMap<Integer, HashSet<Integer>> initMap = new HashMap<>(getInitMatrix3());
         int classNum = initMap.size();
         System.out.println("根据重量能分成 " + classNum + " 条路线");
 //        for (int i = 0; i < classNum; i++) {
@@ -635,6 +636,167 @@ public class VrpSolution {
             result.put(classNo, currentClass);
             classNo++;
         }
+        return result;
+    }
+
+    //想法：取当前集群中一阶出现最多次的点，次数相同取距离小的
+    HashMap<Integer, HashSet<Integer>> getInitMatrix3() {
+        HashMap<Integer, HashSet<Integer>> result = new HashMap<>();
+        int currentClass = 0;
+
+        HashSet<Integer> existPoints = new HashSet<>();
+        int furthestIndex = -1;
+        double furthestDis = -1;
+
+        for (int i = 1; i <= customerNum; i++) {
+            existPoints.add(i);
+            double timeTemp = time[0][i] + time[i][0];
+
+            if (timeTemp > furthestDis) {
+                furthestIndex = i;
+                furthestDis = timeTemp;
+            }
+        }
+
+        //初始集群，先取最远的点
+        HashSet<Integer> currentCluster = new HashSet<>();
+        currentCluster.add(furthestIndex);
+        existPoints.remove(furthestIndex);
+
+        while (!existPoints.isEmpty()) {
+            HashMap<Integer, K1Data> showup = new HashMap<>();
+            //iii:当前已有集群中的点
+            for (Integer iii : currentCluster) {
+                List<Integer> currentK1 = k1.get(iii);
+                //index:向外扩张寻找的点
+                for (Integer index : currentK1) {
+                    if (!existPoints.contains(index) || currentCluster.contains(index)) continue;
+
+                    if (showup.containsKey(index)) {
+                        K1Data currentK1Data = showup.get(index);
+                        currentK1Data.appearNum++;
+                        double timeTemp = time[iii][index] + time[index][iii];
+                        if (timeTemp < currentK1Data.dis) {
+                            currentK1Data.dis = timeTemp;
+                        }
+                    } else {
+                        K1Data newK1Data = new K1Data(index, 1, time[iii][index] + time[index][iii]);
+                        showup.put(index, newK1Data);
+                    }
+                }
+            }
+
+            //showup完成，按照1.次数大到小 2.距离近到远 3.和中心的距离远到近 排序
+            ArrayList<K1Data> showupArr = new ArrayList<>();
+            Collection<K1Data> values = showup.values();
+            Iterator<K1Data> it = values.iterator();
+            while (it.hasNext()) {
+                showupArr.add(it.next());
+            }
+            Collections.sort(showupArr, new Comparator<K1Data>() {
+                @Override
+                public int compare(K1Data p1, K1Data p2) {
+                    if (p1.appearNum < p2.appearNum) {
+                        return 1;
+                    } else if (p1.appearNum > p2.appearNum) {
+                        return -1;
+                    } else {
+                        if (p1.dis > p2.dis) {
+                            return 1;
+                        } else if (p1.dis < p2.dis) {
+                            return -1;
+                        } else {
+                            double dis1 = time[0][p1.index] + time[p1.index][0];
+                            double dis2 = time[0][p2.index] + time[p2.index][0];
+                            if (dis1 < dis2) {
+                                return 1;
+                            } else if (dis1 > dis2) {
+                                return -1;
+                            } else {
+                                return 0;
+                            }
+                        }
+                    }
+                }
+            });
+
+            boolean success = false;
+            for (K1Data k1Data : showupArr) {
+                HashSet<Integer> temp = new HashSet<>(currentCluster);
+                temp.add(k1Data.index);
+
+//                System.out.println(getTimeSingleLine(tsp(temp)) + " " + getTimeSingleLine(savingAlgorithm(temp)));
+                if (getTimeSingleLine(tsp(temp)) <= limitTime * 1.1
+                        && getTimeSingleLine(savingAlgorithm(temp)) <= limitTime * 1.1
+                        && getWeightSingleLine(new ArrayList<>(temp)) <= avgLimitWeight) {
+                    currentCluster.add(k1Data.index);
+                    existPoints.remove(k1Data.index);
+
+                    for (int i = 0; i < showupArr.size(); i++) {
+                        if (showupArr.get(i).index == k1Data.index) {
+                            showupArr.remove(i);
+                            break;
+                        }
+                    }
+
+                    success = true;
+//                    System.out.println(k1Data.appearNum);
+                    break;
+                }
+            }
+
+            if (!success) {
+                result.put(currentClass, currentCluster);
+                currentClass++;
+
+                currentCluster = new HashSet<>();
+                if (showupArr.size() == 0) {
+                    //如果没有一阶了，
+                    furthestIndex = -1;
+                    furthestDis = -1;
+                    int furthestK1Num = 999;
+                    for (Integer index : existPoints) {
+                        ArrayList<Integer> currK1 = new ArrayList<>(k1.get(index));
+                        currK1.removeAll(existPoints);
+
+                        double timeTemp = time[0][index] + time[index][0];
+                        int k1NumTemp = currK1.size();
+                        if (timeTemp > furthestDis || (timeTemp == furthestDis && k1NumTemp < furthestK1Num)) {
+                            furthestIndex = index;
+                            furthestDis = timeTemp;
+                            furthestK1Num = k1NumTemp;
+                        }
+                    }
+
+                    currentCluster.add(furthestIndex);
+                    existPoints.remove(furthestIndex);
+                } else {
+                    //取dis最大的，如果一样就取appearNum更小的，此时appearNum指剩下的k1数量
+                    for (K1Data k1Data : showupArr) {
+                        int n = 0;
+                        for (Integer index : k1.get(k1Data.index)) {
+                            if (existPoints.contains(index)) {
+                                n++;
+                            }
+                        }
+                        k1Data.appearNum = n;
+                    }
+                    K1Data choose = new K1Data(-1, 999, -1);
+                    for (K1Data k1Data : showupArr) {
+                        if (k1Data.dis > choose.dis ||
+                                (k1Data.dis == choose.dis && k1Data.appearNum < choose.appearNum)) {
+                            choose = k1Data;
+                        }
+                    }
+
+                    currentCluster.add(choose.index);
+                    existPoints.remove(choose.index);
+                }
+            }
+
+        }
+        result.put(currentClass, currentCluster);
+
         return result;
     }
 
@@ -2410,7 +2572,7 @@ public class VrpSolution {
         evaluate(matrixAll);
         System.out.println("考虑载重限制(平均载重量)的初始化集群计算用时： " + timeInitGroup + "ms");
         System.out.println("------------------------------------------------");
-
+//        outputIdeaData(matrixAll);
         //---------------------------------------------------------------
 
         System.out.println("------------------------------------------------");
@@ -2576,9 +2738,6 @@ public class VrpSolution {
 
         return json;
     }
-
-
-
 
 
 }

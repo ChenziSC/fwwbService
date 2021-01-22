@@ -25,26 +25,26 @@ public class VrpService {
 
         long startTime = System.currentTimeMillis(); //获取开始时间
 
-        VrpSolution VrpSolution = new VrpSolution();
+        VrpSolutionImprove VrpSolutionImprove = new VrpSolutionImprove();
 
-        VrpSolution.setBaseSrc(src);
-        VrpSolution.setIsSPFA(vrp.isSpfa());
-        VrpSolution.setLimitOption(
+        VrpSolutionImprove.setBaseSrc(src);
+        VrpSolutionImprove.setIsSPFA(vrp.isSpfa());
+        VrpSolutionImprove.setLimitOption(
                 vrp.getLimitTime(),
                 vrp.getLimitDistance(),
                 vrp.getBalancePlan(),
                 vrp.getTwiceLoadingTime()
         );
-        VrpSolution.setLimitSteps(vrp.isTwiceStep(), vrp.isBalanceStep());
+        VrpSolutionImprove.setLimitSteps(vrp.isTwiceStep(), vrp.isBalanceStep());
 
         vrp.sortCarArr();
-        VrpSolution.setCarType(vrp.getCarArr());
+        VrpSolutionImprove.setCarType(vrp.getCarArr());
 
-        VrpSolution.solveVrp();
+        VrpSolutionImprove.solveVrp();
         long endTime = System.currentTimeMillis(); //获取结束时间
-        System.out.println("车辆储备是否足够：" + VrpSolution.confirmCarNum());
+        System.out.println("车辆储备是否足够：" + VrpSolutionImprove.confirmCarNum());
         System.out.println("整个算法总计花费：" + (endTime - startTime) / 1000 + "秒");
-        return VrpSolution.getVrpResult();
+        return VrpSolutionImprove.getVrpResult();
     }
 
     public JSONArray getExampleNameArr() {

@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import org.dom4j.*;
 
 import java.io.*;
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.text.DecimalFormat;
@@ -14,9 +15,12 @@ public class ChargeData {
     public static void main(String[] args) {
         ChargeData cd = new ChargeData();
 
-//        String vrpName = "uchoa-et-al-2014";
+        String vrpName = "uchoa-et-al-2014";
+
+
 //        String vrpName = "li-et-al-2005";
-        String vrpName = "golden-et-al-1998-set-1";
+//        String vrpName = "golden-et-al-1998-set-1";
+//        String vrpName = "christofides-et-al-1979-cmt";
 
         String path = "C:\\Users\\zhichen\\Desktop\\小论文\\外文用例\\" + vrpName;
         File file = new File(path);
@@ -30,8 +34,7 @@ public class ChargeData {
         for (int i = 0; i < files.length; i++) {
             System.out.println("目前数据处理进行到 i=" + i);
             if (!files[i].isDirectory()) {
-                cd.chargeXml(path + "\\" + files[i].getName(),
-                        path + "\\txtData");
+                cd.chargeXml(path + "\\" + files[i].getName(), path + "\\txtData");
             }
         }
 
@@ -71,9 +74,15 @@ public class ChargeData {
             }
             bwCenter = new BufferedWriter(new FileWriter(fileCenter.getPath(), false));
             bwCenter.write("DEPARTSID,SMX,SMY,capacity");
+
+            BigDecimal bCenX = new BigDecimal(positionArr.getJSONObject(0).getDouble("cx") * 0.0001);
+            double cenX = bCenX.setScale(6, BigDecimal.ROUND_HALF_UP).doubleValue();
+            BigDecimal bCenY = new BigDecimal(positionArr.getJSONObject(0).getDouble("cy") * 0.0001);
+            double cenY = bCenY.setScale(6, BigDecimal.ROUND_HALF_UP).doubleValue();
+
             bwCenter.write("\n" + positionArr.getJSONObject(0).getString("@id")
-                    + "," + positionArr.getJSONObject(0).getDouble("cx")
-                    + "," + positionArr.getJSONObject(0).getDouble("cy")
+                    + "," + cenX
+                    + "," + cenY
                     + "," + capacity);
             //----------------------------------------------------------------------------------------
             File fileOrder = new File(outputUrl + "\\" + dataSetName, "order.txt");
@@ -83,12 +92,25 @@ public class ChargeData {
             bwOrder = new BufferedWriter(new FileWriter(fileOrder.getPath(), false));
             bwOrder.write("ORDERSID,CUSTOMERSID,TOTALDEFQTY,WAITTIME,SMX,SMY");
             for (int i = 0; i < requestArr.size(); i++) {
+                double waitTime = 0;
+                JSONObject vehicle = json.getJSONObject("fleet").getJSONObject("vehicle_profile");
+                if (vehicle.containsKey("service_time")) {
+                    waitTime = vehicle.getDouble("service_time") / 60;
+                }
+                BigDecimal b = new BigDecimal(waitTime);
+                waitTime = b.setScale(4, BigDecimal.ROUND_DOWN).doubleValue();
+
+                BigDecimal bX = new BigDecimal(positionArr.getJSONObject(i + 1).getDouble("cx") * 0.0001);
+                double x = bX.setScale(6, BigDecimal.ROUND_HALF_UP).doubleValue();
+                BigDecimal bY = new BigDecimal(positionArr.getJSONObject(i + 1).getDouble("cy") * 0.0001);
+                double y = bY.setScale(6, BigDecimal.ROUND_HALF_UP).doubleValue();
+
                 bwOrder.write("\norder" + requestArr.getJSONObject(i).getString("@node")
                         + "," + requestArr.getJSONObject(i).getString("@node")
                         + "," + requestArr.getJSONObject(i).getDouble("quantity")
-                        + ",0"
-                        + "," + positionArr.getJSONObject(i + 1).getDouble("cx")
-                        + "," + positionArr.getJSONObject(i + 1).getDouble("cy"));
+                        + "," + waitTime
+                        + "," + x
+                        + "," + y);
             }
             //----------------------------------------------------------------------------------------
             File fileCu2Cu = new File(outputUrl + "\\" + dataSetName, "Cu2Cu.txt");
@@ -107,7 +129,9 @@ public class ChargeData {
                             positionArr.getJSONObject(i).getDouble("cy"),
                             positionArr.getJSONObject(j).getDouble("cx"),
                             positionArr.getJSONObject(j).getDouble("cy"));
-                    double time = distance * 10;
+                    BigDecimal b = new BigDecimal(distance);
+                    distance = b.setScale(4, BigDecimal.ROUND_DOWN).doubleValue();
+                    double time = distance;
 
                     bwCu2Cu.write("\n" + customerIdStart
                             + "," + customerIdEnd

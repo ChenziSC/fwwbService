@@ -23,17 +23,20 @@ public class Matrix implements Cloneable {
 
     public HashMap<Integer, Integer> chooseCar;//不同路线所选车辆编号
 
+    public HashMap<Integer, Integer> customerLineNO;//记录客户所属的路线编号
+
     public double costAll;//成本之和
     public double timeAll;//时间之和
     public double distanceAll;//距离之和
     public double balance;//平衡结果
     public int carNum;//车辆数（路线数）
+    public double utilization;//装载利用率
 
     public Matrix() {
-        matrix = new HashMap<Integer, List<Integer>>();
-        matrixTwice = new HashMap<Integer, List<Integer>>();
-        existLineNO = new HashSet<Integer>();
-        chooseCar = new HashMap<Integer, Integer>();
+        matrix = new HashMap<>();
+        matrixTwice = new HashMap<>();
+        existLineNO = new HashSet<>();
+        chooseCar = new HashMap<>();
     }
 
     @Override
@@ -62,6 +65,8 @@ public class Matrix implements Cloneable {
         m.centerGPSMapTwice = (HashMap<Integer, Double[]>) centerGPSMapTwice.clone();
 
         m.chooseCar = (HashMap<Integer, Integer>) chooseCar.clone();
+
+        m.customerLineNO = (HashMap<Integer, Integer>) customerLineNO.clone();
         return m;
     }
 }
