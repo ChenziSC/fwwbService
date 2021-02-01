@@ -1,12 +1,13 @@
 import React, { Component } from "react";
 import { BrowserRouter as Router, Route, Switch, Redirect, Link } from "react-router-dom";
 import { Layout, Menu, Icon } from "antd";
-import InputData from "./InputData.jsx";
+import RouteData from "./RouteData.jsx";
 import Compute from "./Compute.jsx";
 import { iconFontUrl } from "../js/config.js";
-
+import EventBus from 'react-native-event-bus';
 
 const { Content, Footer, Sider, Header } = Layout;
+const { SubMenu } = Menu;
 
 const IconFont = Icon.createFromIconfontCN({
     scriptUrl: iconFontUrl,
@@ -18,13 +19,25 @@ class App extends Component {
         let url = document.location.href;
         let page = url.split("/")[3];
         console.log(page)
+        let defaultSelectedKeys = [page || 'routedata'];
         this.state = {
-            defaultSelectedKeys: [page || 'inputdata'],
+            defaultSelectedKeys: defaultSelectedKeys,
+            selectedKeys: defaultSelectedKeys,
             collapsed: false,
         };
     }
 
-    componentDidMount() { }
+    componentDidMount() {
+        EventBus.getInstance().addListener("menuOnChange", this.listener = data => {
+            this.setState({
+                selectedKeys: [data],
+            });
+        })
+    }
+
+    componentWillUnmount() {
+        EventBus.getInstance().removeListener(this.listener);
+    }
 
     onCollapse = (collapsed) => {
         if (collapsed) {
@@ -35,14 +48,15 @@ class App extends Component {
         this.setState({ collapsed });
     }
 
-    MenuChange = (item) => {
+    menuChange = (item) => {
         this.setState({
-            defaultSelectedKeys: [item.key],
+            selectedKeys: [item.key],
         });
     }
 
     render() {
         const { collapsed } = this.state;
+
         return (
             <Router>
                 <Layout>
@@ -76,20 +90,42 @@ class App extends Component {
                             theme="dark"
                             mode="inline"
                             defaultSelectedKeys={this.state.defaultSelectedKeys}
-                            selectedKeys={this.state.defaultSelectedKeys}
-                            onClick={(item) => this.MenuChange(item)}>
-                            <Menu.Item key={'inputdata'}>
-                                <Link to={'/inputdata'}>
-                                    <IconFont type={'iconinput'} style={{ fontSize: 16 }} />
-                                    <span className="nav-text">数据上传</span>
-                                </Link>
-                            </Menu.Item>
-                            <Menu.Item key={'compute'}>
-                                <Link to={'/compute'}>
-                                    <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 16 }} />
-                                    <span className="nav-text">计算路径</span>
-                                </Link>
-                            </Menu.Item>
+                            defaultOpenKeys={['vrp', 'path']}
+                            selectedKeys={this.state.selectedKeys}
+                            onClick={(item) => this.menuChange(item)}
+                        >
+                            <SubMenu
+                                key="vrp"
+                                title={
+                                    <span>
+                                        <Icon type="radar-chart" style={{ fontSize: 16 }} />
+                                        <span>车辆路径问题</span>
+                                    </span>
+                                }
+                            >
+                                <Menu.Item key={'routedata'}>
+                                    <Link to={'/routedata'}>
+                                        <IconFont type={'iconinput'} style={{ fontSize: 16 }} />
+                                        <span className="nav-text">用例数据</span>
+                                    </Link>
+                                </Menu.Item>
+                                <Menu.Item key={'compute'}>
+                                    <Link to={'/compute'}>
+                                        <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 16 }} />
+                                        <span className="nav-text">计算路径可视化</span>
+                                    </Link>
+                                </Menu.Item>
+                            </SubMenu>
+                            <SubMenu
+                                key="path"
+                                title={
+                                    <span>
+                                        <Icon type="car" style={{ fontSize: 16 }} />
+                                        <span>车辆轨迹聚合</span>
+                                    </span>
+                                }
+                            >
+                            </SubMenu>
                         </Menu>
                     </Sider>
                     <Layout style={{ height: "100vh" }}>
@@ -97,13 +133,13 @@ class App extends Component {
                             <div
                                 id="right"
                                 style={{
-                                    backgroundColor: '#f0f2f5',
+                                    background: '#f0f2f5',
                                     height: "100%",
                                 }}>
                                 <Switch>
-                                    <Route path="/inputdata" component={InputData} />
+                                    <Route path="/routedata" component={RouteData} />
                                     <Route path="/compute" component={Compute} />
-                                    <Redirect path="/" to={{ pathname: '/inputdata' }} />
+                                    <Redirect path="/" to={{ pathname: '/routedata' }} />
                                 </Switch>
                             </div>
                         </Content>

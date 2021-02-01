@@ -32,9 +32,25 @@ export let uploadDataApi = (formData) => {
     );
 }
 
+export let deleteDataApi = (exampleName) => {
+    return (
+        Axios.get("VrpController/deleteData", {
+            params: {
+                exampleName: exampleName,
+            }
+        })
+    );
+}
+
 export let getExampleNameArrApi = () => {
     return (
         Axios.post("VrpController/getExampleNameArr", {})
+    );
+}
+
+export let getRouteDataApi = () => {
+    return (
+        Axios.post("VrpController/getRouteData", {})
     );
 }
 

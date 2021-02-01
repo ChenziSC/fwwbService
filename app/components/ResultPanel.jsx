@@ -76,10 +76,10 @@ class ResultPanel extends Component {
             title: '装载利用率',
             value: `${(vrpData.utilization * 100).toFixed(2)} %`,
         }, {
-            title: '总工时 | 车均工时',
+            title: '总工时 / 车均工时',
             value: `${vrpData.timeAll} / ${(vrpData.timeAll / vrpData.carNum).toFixed(2)} 小时`,
         }, {
-            title: '总里程 | 车均里程',
+            title: '总里程 / 车均里程',
             value: `${vrpData.distanceAll} / ${(vrpData.distanceAll / vrpData.carNum).toFixed(2)} 公里`,
         }, {
             title: '平衡指数',

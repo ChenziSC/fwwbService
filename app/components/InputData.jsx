@@ -1,16 +1,15 @@
 import React, { Component } from "react";
 import {
-    Icon, Form, message, Input, Upload, Button,
+    Icon, Form, Input, Upload, Button,
 } from "antd";
-import { uploadDataApi } from "../js/api.js";
 
 class inputData extends Component {
     constructor(props) {
         super(props);
-
+        this.props.onRef(this);
         this.state = {
             fileList: [],
-            uploading: false,
+            that: props.that,
         };
 
     }
@@ -19,97 +18,20 @@ class inputData extends Component {
 
     }
 
-    handleSubmit = e => {
-        e.preventDefault();
-        const { fileList } = this.state;
-        // console.log(fileList);
-        const formData = new FormData();
-        let set = new Set();
-        // set.add('timeCu2Cu.txt');
-        // set.add('distanceCu2Cu.txt');
-        set.add('Cu2Cu.txt')
-        set.add('order.txt');
-        set.add('center.txt');
-
-        let sendSize = set.size;
-
-        fileList.forEach(file => {
-            formData.append("upfile", file);
-            set.delete(file.name);
+    componentWillReceiveProps(nextProps) {
+        this.setState({
+            that: nextProps.that,
         });
-
-
-
-        this.props.form.validateFields((err, values) => {
-            if (!err) {
-                if (fileList.length > sendSize) {
-                    message.error('文件数量错误');
-                    return;
-                }
-                if (set.size > 0) {
-                    let mes = '缺少如下文件:';
-                    for (let a of set) {
-                        mes += a + ' '
-                    }
-                    message.error(mes);
-                    return;
-                }
-                this.setState({
-                    uploading: true
-                });
-                formData.append("name", values.name);
-                uploadDataApi(formData)
-                    .then(res => {
-                        if (res.data === "success") {
-                            message.success("上传成功！");
-                            this.setState({
-                                fileList: []
-                            });
-                            this.props.form.resetFields();
-                        } else if (res.data === "exist") {
-                            message.error("已有同名用例，请更换用例名称!");
-                        } else {
-                            message.error(res.data);
-                        }
-                        this.setState({
-                            uploading: false,
-                        });
-                    })
-                    .catch(e => {
-                        if (e.response) {
-                            //请求已发出，服务器返回状态码不是2xx。
-                            console.info(e.response.data);
-                            console.info(e.response.status);
-                            console.info(e.response.headers);
-                        } else if (e.request) {
-                            // 请求已发出，但没有收到响应
-                            // e.request 在浏览器里是一个XMLHttpRequest实例，
-                            // 在node中是一个http.ClientRequest实例
-                            console.info(e.request);
-                        } else {
-                            //发送请求时异常，捕捉到错误
-                            console.info("error", e.message);
-                        }
-                        console.info(e.config);
-                    });
-            }
-        });
-    };
+    }
 
     render() {
-        const { uploading, fileList } = this.state;
+        const { fileList, that } = this.state;
         const { getFieldDecorator } = this.props.form;
+        const { uploading } = this.state.that;
 
         const formItemLayout = {
-            labelCol: { span: 8 },
-            wrapperCol: { span: 8 }
-        };
-
-        const tailFormItemLayout = {
-            wrapperCol: {
-                offset: 8,
-                span: 8
-            }
+            labelCol: { span: 4 },
+            wrapperCol: { span: 20 }
         };
 
         const props = {
@@ -135,48 +57,47 @@ class inputData extends Component {
         };
 
         return (
-            <div style={{ padding: 24, }}>
-                <Form {...formItemLayout}
-                    onSubmit={this.handleSubmit}
-                    style={{ padding: '48px 24px 24px 24px', backgroundColor: '#ffffff' }}>
-                    <Form.Item label="用例名称">
-                        {getFieldDecorator("name", {
-                            rules: [{
-                                required: true,
-                                message: "请输入用例名称"
-                            }]
-                        })(
-                            <Input
+            <Form {...formItemLayout} onSubmit={that.handleSubmit}>
+                <Form.Item label="用例名称">
+                    {getFieldDecorator("name", {
+                        rules: [{
+                            required: true,
+                            message: "请输入用例名称"
+                        }]
+                    })(
+                        <Input
+                            style={{
+                                width: 540
+                            }}
+                            size="large"
+                            placeholder="输入用例名称"
+                        />
+                    )}
+                </Form.Item>
+                <Form.Item
+                    label="选择文件"
+                    help='请上传包含以下3个文件的文件夹：Cu2Cu.txt(距离信息)、order.txt(订单)、center.txt(配送中心)'
+                >
+                    {getFieldDecorator("data", {
+                        rules: [{
+                            required: true,
+                            message: "请选择文件"
+                        }]
+                    })(
+                        <Upload {...props}>
+                            <Button
                                 style={{
-                                    width: "100%"
+                                    width: 120,
+                                    height: 120,
+                                    margin: '12px 0',
                                 }}
-                                size="large"
-                                placeholder="输入用例名称"
-                            ></Input>
-                        )}
-                    </Form.Item>
-                    <Form.Item
-                        label="选择文件"
-                        help='请上传以下3个txt文件：Cu2Cu.txt(距离信息)、order.txt(订单)、center.txt(配送中心)'
-                    >
-                        {getFieldDecorator("data", {
-                            rules: [{
-                                required: true,
-                                message: "请选择文件"
-                            }]
-                        })(
-                            <Upload {...props}>
-                                <Button loading={uploading}>
-                                    <Icon type="upload" />选择文件
-                                </Button>
-                            </Upload>
-                        )}
-                    </Form.Item>
-                    <Form.Item {...tailFormItemLayout}>
-                        <Button type="primary" htmlType="submit" loading={uploading} >提交</Button>
-                    </Form.Item>
-                </Form>
-            </div>
+                                loading={uploading}>
+                                <Icon type="upload" />选择文件
+                            </Button>
+                        </Upload>
+                    )}
+                </Form.Item>
+            </Form>
         )
     }
 }

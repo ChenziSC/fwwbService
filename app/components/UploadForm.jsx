@@ -2,7 +2,7 @@ import React, { Component } from "react";
 import { Icon, Form, Button, Row, Col, InputNumber, Select, Checkbox, } from "antd";
 import InputCarType from "./InputCarType.jsx";
 import { getExampleNameArrApi } from "../js/api.js";
-
+import EventBus from 'react-native-event-bus';
 
 class uploadForm extends Component {
     constructor(props) {
@@ -13,6 +13,7 @@ class uploadForm extends Component {
             that: props.that,
             carTypeIndex: 1,
             exampleNameArr: [],
+            defaultName: undefined,
         }
     }
 
@@ -21,6 +22,8 @@ class uploadForm extends Component {
         this.props.form.setFieldsValue({
             keys: [0],
         });
+
+        this.getDefaultName();
     }
 
     static getDerivedStateFromProps(nextProps, preState) {
@@ -53,6 +56,17 @@ class uploadForm extends Component {
                 }
                 console.info(e.config);
             });
+    }
+
+    getDefaultName = () => {
+        const query = this.props.that.props.location.query;
+        // console.log('query', query)
+        let defaultName = query ? query.name : undefined;
+        if (defaultName) {
+            this.state.that.onlyPrintPoint(defaultName);
+            this.setState({ defaultName });
+            EventBus.getInstance().fireEvent("menuOnChange", 'compute')
+        }
     }
 
     addCarType = () => {
@@ -133,7 +147,7 @@ class uploadForm extends Component {
     }
 
     render() {
-        const { loading, that, exampleNameArr } = this.state;
+        const { loading, that, exampleNameArr, defaultName } = this.state;
         const { getFieldDecorator, getFieldValue } = this.props.form;
 
         const formItemLayout = {
@@ -188,6 +202,7 @@ class uploadForm extends Component {
                     {...formItemLayout}
                     label='实例名称'>
                     {getFieldDecorator("baseSrc", {
+                        initialValue: defaultName,
                         rules: [{
                             required: true,
                             message: "请选择实例名称!"
