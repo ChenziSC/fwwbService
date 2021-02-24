@@ -41,22 +41,19 @@ public class VrpController {
     @RequestMapping(value = "/getVrpResult", method = RequestMethod.POST)
     @ResponseBody
     public JSONObject getVrpResult(@RequestBody Vrp vrp) {
-//        System.out.println(this.getClass().getClassLoader().getResource("/").getPath());
-//        System.out.println(System.getProperty("user.dir"));
-
         try {
             return vrpService.getVrpResult(vrp);
         } catch (Exception e) {
             e.printStackTrace();
             JSONObject fail = new JSONObject();
-            fail.put("fail", e.toString());
+            fail.put(FAIL, e.toString());
             return fail;
         }
     }
 
     @RequestMapping(value = "/uploadData", method = RequestMethod.POST)
     @ResponseBody
-    public String uploadData(HttpServletRequest request) throws Exception {
+    public String uploadData(HttpServletRequest request) {
         /** 获取到会议Id*/
         String name = request.getParameter("name");
         MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;
@@ -87,16 +84,35 @@ public class VrpController {
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                return "fail";
+                return FAIL;
             }
         }
-        return "success";
+        return SUCCESS;
+    }
+
+    @RequestMapping(value = "/deleteData", method = RequestMethod.GET)
+    @ResponseBody
+    public String deleteData(String exampleName) {
+        try {
+            String uploadPath = this.getClass().getClassLoader().getResource("/").getPath();
+            uploadPath = uploadPath.substring(0, uploadPath.indexOf("webapps")) + "webapps/vrpData/" + exampleName;
+            File file = new File(uploadPath);
+            return vrpService.deleteFile(file);
+        } catch (Exception e) {
+            return FAIL;
+        }
     }
 
     @RequestMapping(value = "/getExampleNameArr", method = RequestMethod.POST)
     @ResponseBody
     public JSONArray getExampleNameArr() {
         return vrpService.getExampleNameArr();
+    }
+
+    @RequestMapping(value = "/getRouteData", method = RequestMethod.POST)
+    @ResponseBody
+    public JSONArray getRouteData() {
+        return vrpService.getRouteData();
     }
 
 
@@ -108,7 +124,7 @@ public class VrpController {
         } catch (Exception e) {
             e.printStackTrace();
             JSONObject fail = new JSONObject();
-            fail.put("fail", e.toString());
+            fail.put(FAIL, e.toString());
             return fail;
         }
     }

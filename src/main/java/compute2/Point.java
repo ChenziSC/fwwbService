@@ -7,7 +7,7 @@ public class Point {
     public double y;
     public long time;
 
-//    public int clusterCategory;
+    public int clusterSize;
 
     public Point(String id, String imei, double x, double y, long time) {
         this.id = id;
@@ -23,9 +23,10 @@ public class Point {
         this.y = y;
     }
 
-    public Point(String id, double x, double y) {
+    public Point(String id, double x, double y, int clusterSize) {
         this.id = id;
         this.x = x;
         this.y = y;
+        this.clusterSize = clusterSize;
     }
 }

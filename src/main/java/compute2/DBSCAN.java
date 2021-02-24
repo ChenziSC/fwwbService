@@ -1,10 +1,13 @@
 package compute2;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.csvreader.CsvReader;
 import com.csvreader.CsvWriter;
 
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.text.DecimalFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -28,34 +31,55 @@ public class DBSCAN {
 
 
     //配置数据
+    private String baseSrc;//用例的文件路径
+
     private long timeDiffLine = 10 * 60 * 1000;//区分一辆车不同路径的时间阈值，单位为毫秒
     private double MDLDiffVal = 15.15;//MDL par与no_par差值阈值,越大分的段越少
 
 //    double angleDiff = 150;//轨迹分段时角度的差别阈值，单位°
 //    int filterNum = 5;//去除长度小于 值的轨迹
 
-
     private double eps;//聚类时的局部密度范围阈值
-    private int minLine;//dbScan相关
-//    long timeDiff = 20 * 60 * 1000;//聚类时时间的差别阈值，单位毫秒
+    private int minLinesCluster;//dbScan相关
+    //    long timeDiff = 20 * 60 * 1000;//聚类时时间的差别阈值，单位毫秒
+    private int minLinesRepresentative;//在计算簇内代表轨迹时的相较最小值
 
+    private long computeTime;//算法计算所花时间
+
+    private int prePointNum = 0;
+
+    public void setBaseSrc(String baseSrc) {
+        this.baseSrc = baseSrc;
+    }
+
+    public void setTimeDiffLine(long timeDiffLine) {
+        this.timeDiffLine = timeDiffLine * 60 * 1000;
+    }
+
+    public void setMDLDiffVal(double MDLDiffVal) {
+        this.MDLDiffVal = MDLDiffVal;
+    }
 
     public void setEps(double eps) {
         this.eps = eps;
     }
 
-    public void setMinLine(int minLine) {
-        this.minLine = minLine;
+    public void setMinLinesCluster(int minLinesCluster) {
+        this.minLinesCluster = minLinesCluster;
+    }
+
+    public void setMinLinesRepresentative(int minLinesRepresentative) {
+        this.minLinesRepresentative = minLinesRepresentative;
     }
 
     //读取数据
     public void initData() {
-        String filePath = "C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv";
-        SimpleDateFormat ft = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+//        String baseSrc = "C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv";
+        SimpleDateFormat ft = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss");
 
         try {
             // 创建CSV读对象
-            CsvReader csvReader = new CsvReader(filePath, ',', Charset.forName("UTF-8"));
+            CsvReader csvReader = new CsvReader(baseSrc, ',', Charset.forName("UTF-8"));
 
             Car car = null;
             SingleLine sl = null;
@@ -97,6 +121,8 @@ public class DBSCAN {
                 //更新pre参数
                 preImei = imei;
                 preTime = time;
+
+                prePointNum++;
             }
 
             if (car != null) {
@@ -411,7 +437,7 @@ public class DBSCAN {
             SingleLine currentLine = allLines.get(i);
             if (currentLine.type.equals("unclassified")) {
                 ArrayList<Integer> neighbor = getNeighbor(i);
-                if (getNeighborNum(i, neighbor) + 1 >= minLine) {
+                if (getNeighborNum(i, neighbor) + 1 >= minLinesCluster) {
                     //先到先得，已经有簇的线不能再被分配
                     for (int j = 0; j < neighbor.size(); j++) {
                         if (allLines.get(neighbor.get(j)).type.equals("classified")) {
@@ -454,7 +480,7 @@ public class DBSCAN {
 //            System.out.println(neighbor.size());
             int lineIndex = neighbor.get(0);
             ArrayList<Integer> subNeighbor = getNeighbor(lineIndex);
-            if (getNeighborNum(lineIndex, subNeighbor) + 1 >= minLine) {
+            if (getNeighborNum(lineIndex, subNeighbor) + 1 >= minLinesCluster) {
                 //先到先得，已经有簇的线不能再被分配
                 for (int j = 0; j < subNeighbor.size(); j++) {
                     if (allLines.get(subNeighbor.get(j)).type.equals("classified")) {
@@ -492,7 +518,7 @@ public class DBSCAN {
     }
 
     // 计算代表轨迹
-    public void getRepresentative(int minLines) {
+    public void getRepresentative() {
         int id = 0;
 
         for (Integer clusterId : cluster.keySet()) {
@@ -549,9 +575,9 @@ public class DBSCAN {
                         }
                     }
                 }
-                if (num >= minLines) {
+                if (num >= minLinesRepresentative) {
                     id += 1;
-                    res.add(new Point(id + "", allX / num, allY / num));
+                    res.add(new Point(id + "", allX / num, allY / num, num));
                 }
             }
 //            sortPoint(res, avgK);
@@ -697,6 +723,82 @@ public class DBSCAN {
         return res;
     }
 
+    public void solveCluster(String baseSrc, long timeDiffLine, double MDLDiffVal, double eps,
+                             int minLinesCluster, int minLinesRepresentative) {
+        long startTime = System.currentTimeMillis(); //获取开始时间
+
+        setBaseSrc(baseSrc);
+        setTimeDiffLine(timeDiffLine);
+        setMDLDiffVal(MDLDiffVal);
+        setEps(eps);
+        setMinLinesCluster(minLinesCluster);
+        setMinLinesRepresentative(minLinesRepresentative);
+
+        initData();
+        trajectoryDivide();
+        trajectoryFilter();
+        setAllLines();
+        sortLine();
+        cluster();
+        getRepresentative();
+
+        long endTime = System.currentTimeMillis(); //获取结束时间
+        computeTime = endTime - startTime;
+
+        System.out.println("整个算法总计花费：" + computeTime / 1000 + "秒");
+    }
+
+    public JSONObject getVrpResult() {
+        DecimalFormat df = new DecimalFormat("0.00000000");
+        JSONObject json = new JSONObject();
+
+        //计算时间
+        json.put("computeTime", computeTime);
+
+        //簇类的代表线路
+        JSONArray lineArr = new JSONArray();
+        int id = 0;
+        int afterPointNum = 0;//剩余点数量
+        Iterator<Map.Entry<Integer, ArrayList<Point>>> it = representative.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, ArrayList<Point>> entry = it.next();
+            int clusterId = entry.getKey();
+            ArrayList<Point> points = entry.getValue();
+
+            if (points.size() > 1) {
+                id++;
+
+                JSONObject lineObj = new JSONObject();
+                lineObj.put("lineSize", cluster.get(clusterId).size());
+                lineObj.put("clusterId", id);
+                lineObj.put("pointNum", points.size());
+                JSONArray pointArr = new JSONArray();
+                for (Point p : points) {
+                    JSONObject obj = new JSONObject();
+                    obj.put("GpsX", Double.valueOf(df.format(p.x)));
+                    obj.put("GpsY", Double.valueOf(df.format(p.y)));
+                    obj.put("clusterPointSize", p.clusterSize);
+
+                    pointArr.add(obj);
+                    afterPointNum++;
+                }
+                lineObj.put("line", pointArr);
+                lineArr.add(lineObj);
+            }
+        }
+        json.put("route", lineArr);
+
+        //其他信息
+        json.put("carNum", allCars.size());
+        json.put("clusterNum", cluster.size());//只是聚类后的类数量，计算代表路径后可能会减少
+        json.put("lineNum", id);
+        json.put("prePointNum", prePointNum);
+        json.put("afterPointNum", afterPointNum);
+
+        return json;
+    }
+
+
     //    //轨迹分段,自创，利用角度
 //    public void trajectoryDivide2() {
 //        for (String imei : cars.keySet()) {
@@ -798,6 +900,7 @@ public class DBSCAN {
         long startTime = System.currentTimeMillis(); //获取开始时间
 
         DBSCAN dbscan = new DBSCAN();
+        dbscan.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv");
         dbscan.initData();
         dbscan.trajectoryDivide();
         dbscan.trajectoryFilter();
@@ -805,11 +908,12 @@ public class DBSCAN {
         dbscan.setAllLines();
         dbscan.sortLine();
         dbscan.setEps(30);
-        dbscan.setMinLine(5);
+        dbscan.setMinLinesCluster(5);
         dbscan.cluster();
         dbscan.printClusterRes("C:\\Users\\zhichen\\Desktop\\res.csv");
 
-        dbscan.getRepresentative(3);
+        dbscan.setMinLinesRepresentative(3);
+        dbscan.getRepresentative();
         dbscan.printRepresentativeRes("C:\\Users\\zhichen\\Desktop\\representative.csv");
 
         long endTime = System.currentTimeMillis(); //获取结束时间
@@ -821,17 +925,19 @@ public class DBSCAN {
         for (int i = 15; i <= 40; i = i + 5) {
             System.out.println(i + ":");
             DBSCAN dbscan = new DBSCAN();
+            dbscan.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv");
             dbscan.initData();
             dbscan.trajectoryDivide();
             dbscan.trajectoryFilter();
             dbscan.setAllLines();
             dbscan.sortLine();
             dbscan.setEps(i);
-            dbscan.setMinLine(5);
+            dbscan.setMinLinesCluster(5);
             dbscan.cluster();
             dbscan.printClusterRes("C:\\Users\\zhichen\\Desktop\\res-" + i + "-5.csv");
 
-            dbscan.getRepresentative(3);
+            dbscan.setMinLinesRepresentative(3);
+            dbscan.getRepresentative();
             dbscan.printRepresentativeRes("C:\\Users\\zhichen\\Desktop\\representative-" + i + "-5.csv");
 
             System.out.println("done!");

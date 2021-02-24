@@ -15,11 +15,11 @@ public class ChargeData {
     public static void main(String[] args) {
         ChargeData cd = new ChargeData();
 
-        String vrpName = "uchoa-et-al-2014";
+//        String vrpName = "uchoa-et-al-2014";
 
 
 //        String vrpName = "li-et-al-2005";
-//        String vrpName = "golden-et-al-1998-set-1";
+        String vrpName = "golden-et-al-1998-set-1";
 //        String vrpName = "christofides-et-al-1979-cmt";
 
         String path = "C:\\Users\\zhichen\\Desktop\\小论文\\外文用例\\" + vrpName;

@@ -7,15 +7,16 @@ import compute.*;
 import domain.*;
 import org.springframework.stereotype.Service;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
+import javax.xml.stream.FactoryConfigurationError;
+import java.io.*;
 import java.text.DecimalFormat;
 
 
 @Service
 public class VrpService {
+
+    public static final String SUCCESS = "success";
+    public static final String FAIL = "fail";
 
     public JSONObject getVrpResult(Vrp vrp) {
 //        System.out.println(vrp.getSpfa());
@@ -58,6 +59,37 @@ public class VrpService {
         for (int i = 0; i < files.length; i++) {
             if (files[i].isDirectory()) {
                 res.add(files[i].getName());
+            }
+        }
+        return res;
+    }
+
+    public JSONArray getRouteData() {
+        JSONArray res = new JSONArray();
+        String path = this.getClass().getClassLoader().getResource("/").getPath();
+        path = path.substring(0, path.indexOf("webapps")) + "webapps/vrpData/";
+
+        File file = new File(path);
+        File[] files = file.listFiles();
+        for (int i = 0; i < files.length; i++) {
+            if (files[i].isDirectory()) {
+                JSONObject obj = new JSONObject();
+                obj.put("name", files[i].getName());
+                obj.put("uploadTime", files[i].lastModified());
+
+                File order = new File(path + files[i].getName() + "/order.txt");
+                try (FileReader fileReader = new FileReader(order)) {
+                    LineNumberReader lineNumberReader = new LineNumberReader(fileReader);
+                    lineNumberReader.skip(Long.MAX_VALUE);
+                    long customerNum = lineNumberReader.getLineNumber() - 1;
+                    obj.put("customerNum", customerNum);
+                    fileReader.close();
+                    lineNumberReader.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                } finally {
+                    res.add(obj);
+                }
             }
         }
         return res;
@@ -122,4 +154,30 @@ public class VrpService {
         res.put("pointData", pointData);
         return res;
     }
+
+    public String deleteFile(File file) {
+        //判断文件不为null或文件目录存在
+        if (file == null || !file.exists()) {
+            return FAIL;
+        }
+        //取得这个目录下的所有子文件对象
+        File[] files = file.listFiles();
+        //遍历该目录下的文件对象
+        for (File f : files) {
+            //打印文件名
+            String name = file.getName();
+            System.out.println(name);
+            //判断子目录是否存在子目录,如果是文件则删除
+            if (f.isDirectory()) {
+                deleteFile(f);
+            } else {
+                f.delete();
+            }
+        }
+        //删除空文件夹  for循环已经把上一层节点的目录清空。
+        file.delete();
+        return SUCCESS;
+    }
+
+
 }
