@@ -48,6 +48,7 @@ class CustomMap extends PureComponent {
         this.markersEvents = {
             click: (MapsOption, marker) => {
                 let extData = marker.getExtData();
+                console.log(extData)
                 this.openInfoWindow(extData.customer);
             },
         }

@@ -2,8 +2,9 @@ import React, { Component } from "react";
 import {
     Icon, Table, Button, Divider, Popconfirm, Modal, message,
 } from "antd";
-import InputData from "./InputData.jsx";
+import InputRouteData from "./InputRouteData.jsx";
 import { getRouteDataApi, uploadDataApi, deleteDataApi } from "../js/api.js";
+import moment from 'moment';
 
 class RouteData extends Component {
     constructor(props) {
@@ -32,7 +33,8 @@ class RouteData extends Component {
                 routeData.push({
                     key: index + 1,
                     name: item.name,
-                    customerNum: item.customerNum
+                    customerNum: item.customerNum,
+                    uploadTime: item.uploadTime,
                 });
             });
             this.setState({
@@ -194,6 +196,11 @@ class RouteData extends Component {
             dataIndex: "customerNum",
             key: "customerNum"
         }, {
+            title: "上传时间",
+            dataIndex: "uploadTime",
+            key: "uploadTime",
+            render: text => moment(text).format('YYYY-MM-DD HH:mm:ss')
+        }, {
             title: "操作详情",
             key: "action",
             render: (text, record) => (
@@ -255,7 +262,7 @@ class RouteData extends Component {
                             onClick={this.handleSubmit}>上传</Button>
                     ]}
                 >
-                    <InputData onRef={this.onRefInputData} that={this} />
+                    <InputRouteData onRef={this.onRefInputData} that={this} />
                 </Modal>
 
             </div>

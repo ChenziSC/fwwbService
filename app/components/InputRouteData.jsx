@@ -3,7 +3,7 @@ import {
     Icon, Form, Input, Upload, Button,
 } from "antd";
 
-class inputData extends Component {
+class inputRouteData extends Component {
     constructor(props) {
         super(props);
         this.props.onRef(this);
@@ -76,7 +76,7 @@ class inputData extends Component {
                 </Form.Item>
                 <Form.Item
                     label="选择文件"
-                    help='请上传包含以下3个文件的文件夹：Cu2Cu.txt(距离信息)、order.txt(订单)、center.txt(配送中心)'
+                    help='请上传包含名为以下3个文件的文件夹：Cu2Cu(距离信息)、order(订单)、center(配送中心)'
                 >
                     {getFieldDecorator("data", {
                         rules: [{
@@ -87,11 +87,12 @@ class inputData extends Component {
                         <Upload {...props}>
                             <Button
                                 style={{
-                                    width: 120,
-                                    height: 120,
+                                    width: 127,
+                                    height: 127,
                                     margin: '12px 0',
+                                    backgroundColor: '#fafafa'
                                 }}
-                                loading={uploading}>
+                                disabled={uploading}>
                                 <Icon type="upload" />选择文件
                             </Button>
                         </Upload>
@@ -102,4 +103,4 @@ class inputData extends Component {
     }
 }
 
-export default Form.create()(inputData);
+export default Form.create()(inputRouteData);

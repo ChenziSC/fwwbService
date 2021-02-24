@@ -460,15 +460,14 @@ class Compute extends Component {
     }
 
     render() {
-        const { loading, vrpData, exampleName, colors, showOneRouteIndex, infoWindowShow } = this.state;
-        const { markers, Polylines, PolylinesTwice, polylinesVisible, } = this.state;
+        const { loading, vrpData, exampleName, colors, showOneRouteIndex, } = this.state;
+        const { markers, Polylines, PolylinesTwice, polylinesVisible, infoWindowShow } = this.state;
 
         return (
-            <div style={{ height: '100%' }}>
+            <div style={{ height: '100vh' }}>
                 <div
                     id='infoWindow'
                     className='infoWindow'
-                    span={6}
                     style={{
                         maxHeight: '100%',
                         overflow: 'auto',
@@ -519,23 +518,22 @@ class Compute extends Component {
                             that={this} />
                     </Spin>
                 </div>
-                <div
-                    style={{
-                        position: 'absolute',
-                        fontSize: 24,
-                        color: '#999999',
-                        backgroundColor: 'rgba(255,255,255,0.8)',
-                        padding: 4,
-                        top: '50%',
-                        transform: infoWindowShow ? 'translate(400px,-50%)' : 'translate(0,-50%)',
-                        borderColor: '#d9d9d9',
-                        borderStyle: 'solid',
-                        borderWidth: 1,
-                        borderLeftWidth: 0,
-                        borderTopRightRadius: 10,
-                        borderBottomRightRadius: 10,
-                        animation: infoWindowShow ? 'openWindowIcon 500ms ease-in-out' : 'closeWindowIcon 500ms ease-in-out'
-                    }}>
+                <div style={{
+                    position: 'absolute',
+                    fontSize: 24,
+                    color: '#999999',
+                    backgroundColor: 'rgba(255,255,255,0.8)',
+                    padding: 4,
+                    top: '50%',
+                    transform: infoWindowShow ? 'translate(400px,-50%)' : 'translate(0,-50%)',
+                    borderColor: '#d9d9d9',
+                    borderStyle: 'solid',
+                    borderWidth: 1,
+                    borderLeftWidth: 0,
+                    borderTopRightRadius: 10,
+                    borderBottomRightRadius: 10,
+                    animation: infoWindowShow ? 'openWindowIcon 500ms ease-in-out' : 'closeWindowIcon 500ms ease-in-out'
+                }}>
                     <Icon
                         type={"left"}
                         style={{

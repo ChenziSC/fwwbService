@@ -61,3 +61,60 @@ export let getPointDataApi = (exampleName) => {
         })
     );
 }
+
+//---------------------------------------------
+
+export let getPathDataApi = () => {
+    return (
+        Axios.post("ClusterController/getPathData", {})
+    );
+}
+
+export let uploadPathDataApi = (formData) => {
+    return (
+        Axios({
+            method: 'post',
+            url: 'ClusterController/uploadData',
+            headers: { "Content-Type": "multipart/form-data" },
+            processData: false,
+            data: formData
+        })
+    );
+}
+
+export let deletePathDataApi = (exampleName) => {
+    return (
+        Axios.get("ClusterController/deleteData", {
+            params: {
+                exampleName: exampleName,
+            }
+        })
+    );
+}
+
+export let getPathExampleNameArrApi = () => {
+    return (
+        Axios.post("ClusterController/getExampleNameArr", {})
+    );
+}
+
+export let getClusterResultApi = (values) => {
+    return (
+        Axios.post("ClusterController/getClusterResult", {
+            baseSrc: values.baseSrc,
+            timeDiffLine: values.timeDiffLine,
+            mdlDiffVal: values.mdlDiffVal,
+            eps: values.eps,
+            minLinesCluster: values.minLinesCluster,
+            minLinesRepresentative: values.minLinesRepresentative,
+        })
+    );
+}
+
+export let getPathPointDataApi = (exampleName) => {
+    return (
+        Axios.post("ClusterController/getPointData", {
+            baseSrc: exampleName
+        })
+    );
+}

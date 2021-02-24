@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Route, Switch, Redirect, Link } from "react-ro
 import { Layout, Menu, Icon } from "antd";
 import RouteData from "./RouteData.jsx";
 import Compute from "./Compute.jsx";
+import PathData from "./PathData.jsx";
+import Cluster from "./Cluster.jsx";
 import { iconFontUrl } from "../js/config.js";
 import EventBus from 'react-native-event-bus';
 
@@ -112,7 +114,7 @@ class App extends Component {
                                 <Menu.Item key={'compute'}>
                                     <Link to={'/compute'}>
                                         <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 16 }} />
-                                        <span className="nav-text">计算路径可视化</span>
+                                        <span className="nav-text">路径规划可视化</span>
                                     </Link>
                                 </Menu.Item>
                             </SubMenu>
@@ -125,20 +127,29 @@ class App extends Component {
                                     </span>
                                 }
                             >
+                                <Menu.Item key={'pathdata'}>
+                                    <Link to={'/pathdata'}>
+                                        <IconFont type={'iconinput'} style={{ fontSize: 16 }} />
+                                        <span className="nav-text">用例数据</span>
+                                    </Link>
+                                </Menu.Item>
+                                <Menu.Item key={'cluster'}>
+                                    <Link to={'/cluster'}>
+                                        <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 16 }} />
+                                        <span className="nav-text">轨迹聚类可视化</span>
+                                    </Link>
+                                </Menu.Item>
                             </SubMenu>
                         </Menu>
                     </Sider>
                     <Layout style={{ height: "100vh" }}>
                         <Content style={{ overflow: "initial" }}>
-                            <div
-                                id="right"
-                                style={{
-                                    background: '#f0f2f5',
-                                    height: "100%",
-                                }}>
+                            <div id="right">
                                 <Switch>
                                     <Route path="/routedata" component={RouteData} />
                                     <Route path="/compute" component={Compute} />
+                                    <Route path="/pathdata" component={PathData} />
+                                    <Route path="/cluster" component={Cluster} />
                                     <Redirect path="/" to={{ pathname: '/routedata' }} />
                                 </Switch>
                             </div>

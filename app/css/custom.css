@@ -145,3 +145,15 @@
 .rowTwo {
     background-color: #fff
 }
+
+.representative>.ant-descriptions-title {
+    margin-bottom: 4px;
+}
+
+.representative>.ant-descriptions-view {
+    margin-bottom: -8px;
+}
+
+.representative:hover {
+    background: #666666;
+}
