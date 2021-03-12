@@ -157,3 +157,7 @@
 .representative:hover {
     background: #666666;
 }
+
+.historyPanel>.ant-collapse-header {
+    background-color: #d9f7be;
+}

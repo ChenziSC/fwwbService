@@ -66,7 +66,7 @@ class App extends Component {
                         collapsible
                         collapsed={collapsed}
                         onCollapse={this.onCollapse}
-                        width={240}
+                        width={260}
                         style={{
                             overflow: "auto",
                             height: "100vh",
@@ -85,7 +85,7 @@ class App extends Component {
                                     color: '#ffffff',
                                     fontSize: 24
                                 }}>
-                                车辆路径展示系统
+                                车辆路径可视化系统
                             </div>
                         </div>
                         <Menu
@@ -96,7 +96,7 @@ class App extends Component {
                             selectedKeys={this.state.selectedKeys}
                             onClick={(item) => this.menuChange(item)}
                         >
-                            <SubMenu
+                            {/* <SubMenu
                                 key="vrp"
                                 title={
                                     <span>
@@ -104,21 +104,21 @@ class App extends Component {
                                         <span>车辆路径问题</span>
                                     </span>
                                 }
-                            >
-                                <Menu.Item key={'routedata'}>
-                                    <Link to={'/routedata'}>
-                                        <IconFont type={'iconinput'} style={{ fontSize: 16 }} />
-                                        <span className="nav-text">用例数据</span>
-                                    </Link>
-                                </Menu.Item>
-                                <Menu.Item key={'compute'}>
-                                    <Link to={'/compute'}>
-                                        <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 16 }} />
-                                        <span className="nav-text">路径规划可视化</span>
-                                    </Link>
-                                </Menu.Item>
-                            </SubMenu>
-                            <SubMenu
+                            > */}
+                            <Menu.Item key={'routedata'}>
+                                <Link to={'/routedata'}>
+                                    <Icon type={'ordered-list'} style={{ fontSize: 18 }} />
+                                    <span className="nav-text">用例数据管理</span>
+                                </Link>
+                            </Menu.Item>
+                            <Menu.Item key={'compute'}>
+                                <Link to={'/compute'}>
+                                    <IconFont type={'iconjisuanjisuanshu'} style={{ fontSize: 18 }} />
+                                    <span className="nav-text">路径规划及可视化</span>
+                                </Link>
+                            </Menu.Item>
+                            {/* </SubMenu> */}
+                            {/* <SubMenu
                                 key="path"
                                 title={
                                     <span>
@@ -139,7 +139,7 @@ class App extends Component {
                                         <span className="nav-text">轨迹聚类可视化</span>
                                     </Link>
                                 </Menu.Item>
-                            </SubMenu>
+                            </SubMenu> */}
                         </Menu>
                     </Sider>
                     <Layout style={{ height: "100vh" }}>
@@ -148,8 +148,8 @@ class App extends Component {
                                 <Switch>
                                     <Route path="/routedata" component={RouteData} />
                                     <Route path="/compute" component={Compute} />
-                                    <Route path="/pathdata" component={PathData} />
-                                    <Route path="/cluster" component={Cluster} />
+                                    {/* <Route path="/pathdata" component={PathData} />
+                                    <Route path="/cluster" component={Cluster} /> */}
                                     <Redirect path="/" to={{ pathname: '/routedata' }} />
                                 </Switch>
                             </div>

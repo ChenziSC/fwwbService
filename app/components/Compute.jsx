@@ -459,6 +459,114 @@ class Compute extends Component {
         })
     }
 
+    directlyShowResult = (vrpData) => {
+        new Promise((resolve, reject) => {
+            this.setState({
+                loading: true,
+            });
+            setTimeout(resolve, 1000);
+        }).then(() => {
+            vrpData.customerMarkersIndex = {};
+            let markers = [];
+            let objLen = 0;
+            for (let customer in vrpData.pointData) {
+                markers.push({
+                    position: {
+                        longitude: vrpData.pointData[customer].GpsX,
+                        latitude: vrpData.pointData[customer].GpsY
+                    },
+                    offset: customer == vrpData.center ? { x: -15, y: -15 } : { x: -5, y: -5 },
+                    zIndex: customer == vrpData.center ? 1000 : 100,
+
+                    // 这个属性就可以用来确定点击的是哪个坐标点
+                    customer: customer,
+                    visible: true,
+                })
+                vrpData.customerMarkersIndex[customer] = objLen;
+                objLen++;
+            }
+
+            let { colors } = this.state;
+            let polylinesVisible = [];
+            for (let i = 0; i < vrpData.route.length; i++) {
+                polylinesVisible.push(true);
+            }
+            let Polylines = [];
+            let PolylinesTwice = [];
+            vrpData.route.forEach((d, index) => {
+                let firstPath = [];
+                for (let customer of d.arrayOnce) {
+                    firstPath.push({
+                        longitude: vrpData.pointData[customer].GpsX,
+                        latitude: vrpData.pointData[customer].GpsY,
+                    })
+                }
+                Polylines.push(
+                    <Polyline
+                        key={'first' + index}
+                        path={firstPath}
+                        visible={true}
+                        extData={{ routeIndex: index }}
+                        style={{
+                            geodesic: true,
+                            strokeColor: colors[index % colors.length],
+                            strokeOpacity: 0.8,
+                            strokeWeight: 2,
+                            strokeStyle: "solid",
+                            lineJoin: 'round',
+                            lineCap: 'round',
+                        }}
+                        index={index}
+                        events={this.childMap.lineEvents}
+                    />
+                );
+
+                if (d.arrayTwice) {
+                    let secondPath = [];
+                    for (let customer of d.arrayTwice) {
+                        secondPath.push({
+                            longitude: vrpData.pointData[customer].GpsX,
+                            latitude: vrpData.pointData[customer].GpsY,
+                        })
+                    }
+                    PolylinesTwice.push(
+                        <Polyline
+                            key={'second' + index}
+                            path={secondPath}
+                            visible={true}
+                            extData={{ routeIndex: index }}
+                            style={{
+                                geodesic: true,
+                                strokeColor: colors[index % colors.length],
+                                strokeOpacity: 0.8,
+                                strokeWeight: 2,
+                                strokeStyle: "dashed",
+                                lineJoin: 'round',
+                                lineCap: 'round',
+                            }}
+                            index={index}
+                            events={this.childMap.lineEvents}
+                        />
+                    );
+                } else {
+                    PolylinesTwice.push(null);
+                }
+            })
+            this.setState({
+                vrpData,
+                collapseActiveKey: ['result'],
+                markers: markers,
+                Polylines: Polylines,
+                PolylinesTwice: PolylinesTwice,
+                polylinesVisible: polylinesVisible,
+                routeActiveKey: ['route0'],
+                loading: false,
+            }, () => {
+                this.childMap.mapElement.setFitView();
+            });
+        });
+    }
+
     render() {
         const { loading, vrpData, exampleName, colors, showOneRouteIndex, } = this.state;
         const { markers, Polylines, PolylinesTwice, polylinesVisible, infoWindowShow } = this.state;
@@ -471,7 +579,7 @@ class Compute extends Component {
                     style={{
                         maxHeight: '100%',
                         overflow: 'auto',
-                        width: 400,
+                        width: 420,
                         position: 'absolute',
                         zIndex: 200,
                         transform: infoWindowShow ? 'translateX(0)' : 'translateX(-400px)',

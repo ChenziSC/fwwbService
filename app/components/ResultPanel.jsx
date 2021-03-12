@@ -87,7 +87,7 @@ class ResultPanel extends Component {
         }, {
             title: '车辆是否足够',
             value: vrpData.isCarEnough === true ?
-                <span style={{ color: '#52c41a' }}>足够</span> : <span style={{ color: '#f5222d' }}>不足够</span>,
+                <span style={{ color: '#389e0d' }}>足够</span> : <span style={{ color: '#f5222d' }}>不足够</span>,
         }];
 
         let routeCollapse;

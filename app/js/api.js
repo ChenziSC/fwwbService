@@ -8,6 +8,7 @@ export let getVrpResultApi = (values) => {
     return (
         Axios.post("VrpController/getVrpResult", {
             baseSrc: values.baseSrc,
+            constraintType: values.constraintType,
             limitTime: values.limitTime,
             limitDistance: values.limitDistance,
             balancePlan: values.balancePlan,
@@ -58,6 +59,14 @@ export let getPointDataApi = (exampleName) => {
     return (
         Axios.post("VrpController/getPointData", {
             baseSrc: exampleName
+        })
+    );
+}
+
+export let getVrpHistoryApi = (name) => {
+    return (
+        Axios.post("VrpController/getVrpHistory", {
+            baseSrc: name
         })
     );
 }

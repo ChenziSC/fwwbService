@@ -66,9 +66,7 @@ class inputRouteData extends Component {
                         }]
                     })(
                         <Input
-                            style={{
-                                width: 540
-                            }}
+                            style={{ width: '60%' }}
                             size="large"
                             placeholder="输入用例名称"
                         />

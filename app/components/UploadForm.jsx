@@ -2,7 +2,6 @@ import React, { Component } from "react";
 import { Icon, Form, Button, Row, Col, InputNumber, Select, Checkbox, } from "antd";
 import InputCarType from "./InputCarType.jsx";
 import { getExampleNameArrApi } from "../js/api.js";
-import EventBus from 'react-native-event-bus';
 
 class uploadForm extends Component {
     constructor(props) {
@@ -13,7 +12,16 @@ class uploadForm extends Component {
             that: props.that,
             carTypeIndex: 1,
             exampleNameArr: [],
+
             defaultName: undefined,
+            defaultSPFA: undefined,
+            defaultConstraintType: 'time',
+            defaultLimitTime: undefined,
+            defaultLimitDistance: undefined,
+            defaultExtraSteps: [],
+            defaultTwiceLoadingTime: undefined,
+            defaultBalancePlan: undefined,
+            defaultCarType: [{ limitWeight: '', cost: '', carNum: '' }]
         }
     }
 
@@ -23,7 +31,9 @@ class uploadForm extends Component {
             keys: [0],
         });
 
-        this.getDefaultName();
+        if (!this.getDefaultName()) {
+            this.getDefaultInputData();
+        }
     }
 
     static getDerivedStateFromProps(nextProps, preState) {
@@ -64,8 +74,61 @@ class uploadForm extends Component {
         let defaultName = query ? query.name : undefined;
         if (defaultName) {
             this.state.that.onlyPrintPoint(defaultName);
-            this.setState({ defaultName });
-            EventBus.getInstance().fireEvent("menuOnChange", 'compute')
+            this.props.form.setFieldsValue({
+                baseSrc: defaultName,
+            })
+            return true;
+        } else {
+            return false
+        }
+    }
+
+    getDefaultInputData = () => {
+        const query = this.props.that.props.location.query;
+        let vrpData = query ? query.vrpData : undefined;
+        if (vrpData) {
+            this.state.that.directlyShowResult(vrpData);
+
+            let extraSteps = [];
+            if (vrpData.isTwiceStep) extraSteps.push('twiceStep');
+            if (vrpData.isBalanceStep) extraSteps.push('balanceStep');
+
+            for (let i = 0; i < vrpData.carType.length - 1; i++) {
+                this.addCarType();
+            }
+
+            new Promise((resolve, reject) => {
+                setTimeout(resolve);
+            }).then(() => {
+                let carTypeFields = {};
+                vrpData.carType.forEach((item, index) => {
+                    carTypeFields[`carType[${index}]`] = {
+                        limitWeight: vrpData.carType[index].weight,
+                        cost: vrpData.carType[index].cost,
+                        carNum: vrpData.carType[index].num
+                    };
+                });
+                this.props.form.setFieldsValue(carTypeFields)
+            })
+
+
+            this.props.form.setFieldsValue({
+                baseSrc: vrpData.baseSrc,
+                spfa: vrpData.isSPFA,
+                constraintType: vrpData.constraintType,
+                limitTime: vrpData.limitTime,
+                limitDistance: vrpData.limitDistance,
+                extraSteps,
+            })
+
+            new Promise((resolve, reject) => {
+                setTimeout(resolve);
+            }).then(() => {
+                this.props.form.setFieldsValue({
+                    twiceLoadingTime: vrpData.twiceLoadingTime,
+                    balancePlan: vrpData.balancePlan,
+                })
+            })
         }
     }
 
@@ -182,7 +245,7 @@ class uploadForm extends Component {
                     }],
                     validateTrigger: 'onSubmit'
                 })(
-                    <InputCarType onRef={this.onRefInput} width={keys.length === 1 ? '100%' : '226px'} />
+                    <InputCarType onRef={this.onRefInput} width={keys.length === 1 ? '100%' : '256px'} />
                 )}
                 {keys.length > 1 ? (
                     <Icon
@@ -202,7 +265,6 @@ class uploadForm extends Component {
                     {...formItemLayout}
                     label='实例名称'>
                     {getFieldDecorator("baseSrc", {
-                        initialValue: defaultName,
                         rules: [{
                             required: true,
                             message: "请选择实例名称!"
@@ -292,7 +354,6 @@ class uploadForm extends Component {
                     {...formItemLayout}
                     label="扩展需求">
                     {getFieldDecorator('extraSteps', {
-                        initialValue: [],
                         rules: [{
                             required: false,
                             message: "请选择扩展需求"
