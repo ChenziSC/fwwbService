@@ -8,6 +8,7 @@ import java.util.List;
 public class Vrp {
     String baseSrc;//用例名
 
+    String constraintType;
     double limitTime;//工作时间
     double limitDistance;//行驶距离
     double balancePlan;// 能接受的最大平衡差距
@@ -44,6 +45,14 @@ public class Vrp {
 
     public void setBaseSrc(String baseSrc) {
         this.baseSrc = baseSrc;
+    }
+
+    public String getConstraintType() {
+        return constraintType;
+    }
+
+    public void setConstraintType(String constraintType) {
+        this.constraintType = constraintType;
     }
 
     public double getLimitTime() {

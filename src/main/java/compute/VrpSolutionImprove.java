@@ -14,6 +14,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class VrpSolutionImprove {
@@ -47,6 +48,7 @@ public class VrpSolutionImprove {
     double limitDistance;//行驶距离
     double balancePlan;// 能接受的最大平衡差距
     double twiceLoadingTime;//二次装载时间
+    String constraintType;
 
     //限制步骤
     boolean twiceStep;//是否计算二次配送
@@ -84,7 +86,8 @@ public class VrpSolutionImprove {
         this.realGps = realGps;
     }
 
-    public void setLimitOption(double limitTime, double limitDistance, double balancePlan, double twiceLoadingTime) {
+    public void setLimitOption(String constraintType, double limitTime, double limitDistance, double balancePlan, double twiceLoadingTime) {
+        this.constraintType = constraintType;
         this.limitTime = limitTime * 3600.0;
         this.limitDistance = limitDistance;
         this.balancePlan = balancePlan * 60.0;
@@ -2646,9 +2649,11 @@ public class VrpSolutionImprove {
         JSONArray carType = new JSONArray();
         for (int i = 0; i < carTypeNum; i++) {
             JSONObject singleCar = new JSONObject();
-            singleCar.put("weight", df.format(carLimitWeightArr[i]));
+            singleCar.put("weight", carLimitWeightArr[i]);
+            singleCar.put("cost", carCostArr[i]);
             singleCar.put("usedNum", carUsedNumArr[i]);
             singleCar.put("num", carNumArr[i]);
+            singleCar.put("index", i + 1);
             carType.add(singleCar);
         }
         json.put("carType", carType);
@@ -2677,6 +2682,23 @@ public class VrpSolutionImprove {
         json.put("twiceStep", this.twiceStep);
         json.put("balanceStep", this.balanceStep);
         json.put("utilization", matrixAll.utilization);
+
+        //计算时的当时时间
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        String dateStr = formatter.format(System.currentTimeMillis());
+        json.put("currentDate", dateStr);
+
+        //算法的输入参数
+        json.put("baseSrc", baseSrc);
+        json.put("isSPFA", isSPFA);
+        json.put("constraintType", constraintType);
+        json.put("limitTime", limitTime / 3600);
+        json.put("limitDistance", limitDistance);
+        json.put("balancePlan", balancePlan / 60);
+        json.put("twiceLoadingTime", twiceLoadingTime / 60);
+        json.put("isTwiceStep", twiceStep);
+        json.put("isBalanceStep", balanceStep);
+
 
         return json;
     }

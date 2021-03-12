@@ -77,7 +77,7 @@ public class Main {
 
         vrp.setRealGps(false);
 
-        vrp.setLimitOption(24, 100000000, 30, 0);
+        vrp.setLimitOption("distance", 24, 100000000, 30, 0);
 
         vrp.setLimitSteps(false, false);
 
@@ -120,7 +120,7 @@ public class Main {
 
         vrp.setRealGps(false);
 
-        vrp.setLimitOption(limitTime, limitDistance, balancePlan, 0);
+        vrp.setLimitOption("distance", limitTime, limitDistance, balancePlan, 0);
 
         vrp.setLimitSteps(true, false);
 
@@ -163,7 +163,7 @@ public class Main {
 
         vrp.setRealGps(false);
 
-        vrp.setLimitOption(limitTime, limitDistance, balancePlan, 0);
+        vrp.setLimitOption("distance", limitTime, limitDistance, balancePlan, 0);
 
         vrp.setLimitSteps(false, false);
 
@@ -206,7 +206,7 @@ public class Main {
 
         vrp.setRealGps(false);
 
-        vrp.setLimitOption(limitTime, limitDistance, balancePlan, 0);
+        vrp.setLimitOption("distance", limitTime, limitDistance, balancePlan, 0);
 
         vrp.setLimitSteps(false, false);
 
@@ -238,7 +238,7 @@ public class Main {
 
         vrp.setRealGps(true);
 
-        vrp.setLimitOption(7, 100000, 20, 0);
+        vrp.setLimitOption("time", 7, 100000, 20, 0);
 //        vrp.setLimitOption(8, 35, 15, 10);
 
         vrp.setLimitSteps(true, true);

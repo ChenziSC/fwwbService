@@ -426,13 +426,12 @@ public class DBSCAN {
         System.out.println("DBSCAN聚类开始...");
         int pointNum = getPointNum();
         int lineNum = allLines.size();
-        System.out.println("点总数：" + pointNum + " 线段数量：" + lineNum
-                + " 点总数/线段数量:" + pointNum / lineNum);
+        System.out.println("点总数：" + pointNum + " 线段数量：" + lineNum + " 点总数/线段数量:" + pointNum / lineNum);
         int clusterId = 1;
         for (int i = 0; i < lineNum; i++) {
-            if (i % 100 == 0) {
-                System.out.println("聚类中 " + i + "/" + lineNum + "...");
-            }
+//            if (i % 100 == 0) {
+//                System.out.println("聚类中 " + i + "/" + lineNum + "...");
+//            }
 
             SingleLine currentLine = allLines.get(i);
             if (currentLine.type.equals("unclassified")) {
@@ -653,9 +652,9 @@ public class DBSCAN {
                     pointNum++;
                 }
             }
-            System.out.println("clusterId：" + clusterId + "    lineNum：" + slList.size());
+//            System.out.println("clusterId：" + clusterId + "    lineNum：" + slList.size());
         }
-        System.out.println("聚类数量：" + cluster.size() + "   剩余点数量：" + pointNum);
+        System.out.println("聚类后   聚类数量：" + cluster.size() + "   剩余点数量：" + pointNum);
         csvWriter.close();
     }
 
@@ -678,12 +677,12 @@ public class DBSCAN {
                 csvWriter.writeRecord(content);
                 pointNum++;
             }
-            System.out.println("clusterId：" + clusterId + "    pointNum：" + points.size());
+//            System.out.println("clusterId：" + clusterId + "    pointNum：" + points.size());
             if (points.size() < 2) {
                 it.remove();
             }
         }
-        System.out.println("聚类数量：" + cluster.size() + "   剩余点数量：" + pointNum);
+        System.out.println("计算代表路径后   聚类数量：" + cluster.size() + "   剩余点数量：" + pointNum);
         csvWriter.close();
     }
 
@@ -798,7 +797,6 @@ public class DBSCAN {
         return json;
     }
 
-
     //    //轨迹分段,自创，利用角度
 //    public void trajectoryDivide2() {
 //        for (String imei : cars.keySet()) {
@@ -892,8 +890,8 @@ public class DBSCAN {
 
     public static void main(String[] args) throws IOException {
 //        computeCluster();
-//        computeOptEps();
-        computeManyCluster();
+        computeOptEps();
+//        computeManyCluster();
     }
 
     public static void computeCluster() throws IOException {
@@ -922,31 +920,39 @@ public class DBSCAN {
     }
 
     public static void computeManyCluster() throws IOException {
-        for (int i = 15; i <= 40; i = i + 5) {
-            System.out.println(i + ":");
+        for (int eps = 30; eps <= 50; eps = eps + 5) {
+            long startTime = System.currentTimeMillis(); //获取开始时间
+
+            System.out.println("eps:" + eps);
             DBSCAN dbscan = new DBSCAN();
             dbscan.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv");
+            dbscan.setTimeDiffLine(10);
+            dbscan.setMDLDiffVal(15.15);
+            dbscan.setEps(eps);
+            dbscan.setMinLinesCluster(4);
+            dbscan.setMinLinesRepresentative(3);
+
             dbscan.initData();
             dbscan.trajectoryDivide();
             dbscan.trajectoryFilter();
             dbscan.setAllLines();
             dbscan.sortLine();
-            dbscan.setEps(i);
-            dbscan.setMinLinesCluster(5);
             dbscan.cluster();
-            dbscan.printClusterRes("C:\\Users\\zhichen\\Desktop\\res-" + i + "-5.csv");
+            dbscan.printClusterRes("C:\\Users\\zhichen\\Desktop\\cluster-" + eps + "-4.csv");
 
-            dbscan.setMinLinesRepresentative(3);
             dbscan.getRepresentative();
-            dbscan.printRepresentativeRes("C:\\Users\\zhichen\\Desktop\\representative-" + i + "-5.csv");
+            dbscan.printRepresentativeRes("C:\\Users\\zhichen\\Desktop\\representative-" + eps + "-4.csv");
 
-            System.out.println("done!");
+            long endTime = System.currentTimeMillis(); //获取结束时间
+            System.out.println("整个算法总计花费：" + (endTime - startTime) / 1000 + "秒");
+            System.out.println();
         }
 
     }
 
     public static void computeOptEps() {
         DBSCAN dbscan = new DBSCAN();
+        dbscan.setBaseSrc("C:\\Users\\zhichen\\Desktop\\物流文档\\电动车\\2020-07-31.csv");
         dbscan.initData();
         dbscan.trajectoryDivide();
         dbscan.trajectoryFilter();
@@ -954,7 +960,7 @@ public class DBSCAN {
 
         ArrayList<Double> x = new ArrayList<>();
         ArrayList<Double> y = new ArrayList<>();
-        for (double i = 15; i <= 40; i = i + 5) {
+        for (double i = 95; i <= 105; i = i + 1) {
             double yValue = dbscan.HX(i);
 
             x.add(i);

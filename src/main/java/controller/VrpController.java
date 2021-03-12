@@ -59,11 +59,9 @@ public class VrpController {
         MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;
         List<MultipartFile> files = multipartRequest.getFiles("upfile");
 
-//        String uploadPath = "../webapps/vrpData/" + name + "/";
         String uploadPath = this.getClass().getClassLoader().getResource("/").getPath();
         uploadPath = uploadPath.substring(0, uploadPath.indexOf("webapps")) + "webapps/vrpData/" + name;
 
-//        File file = new File("../webapps/vrpData/" + name);
         File file = new File(uploadPath);
         if (!file.exists()) {//如果文件夹不存在
             file.mkdir();//创建文件夹
@@ -88,6 +86,17 @@ public class VrpController {
             }
         }
         return SUCCESS;
+    }
+
+    @RequestMapping(value = "/getVrpHistory", method = RequestMethod.POST)
+    @ResponseBody
+    public JSONArray getVrpHistory(@RequestBody Vrp vrp) {
+        try {
+            return vrpService.getVrpHistory(vrp);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new JSONArray();
+        }
     }
 
     @RequestMapping(value = "/deleteData", method = RequestMethod.GET)

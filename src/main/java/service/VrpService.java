@@ -1,5 +1,6 @@
 package service;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import compute.*;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 import javax.xml.stream.FactoryConfigurationError;
 import java.io.*;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 
 @Service
@@ -31,6 +34,7 @@ public class VrpService {
         VrpSolutionImprove.setBaseSrc(src);
         VrpSolutionImprove.setIsSPFA(vrp.isSpfa());
         VrpSolutionImprove.setLimitOption(
+                vrp.getConstraintType(),
                 vrp.getLimitTime(),
                 vrp.getLimitDistance(),
                 vrp.getBalancePlan(),
@@ -45,7 +49,33 @@ public class VrpService {
         long endTime = System.currentTimeMillis(); //获取结束时间
         System.out.println("车辆储备是否足够：" + VrpSolutionImprove.confirmCarNum());
         System.out.println("整个算法总计花费：" + (endTime - startTime) / 1000 + "秒");
-        return VrpSolutionImprove.getVrpResult();
+
+        JSONObject obj = VrpSolutionImprove.getVrpResult();
+        obj.put("baseSrc", vrp.getBaseSrc());
+        storeVrpResult(src, obj);
+
+        return obj;
+    }
+
+    public void storeVrpResult(String src, JSONObject obj) {
+        try {
+
+            File file = new File(src + "result.txt");
+            if (!file.exists()) {
+                file.createNewFile(); // 创建新文件,有同名的文件的话直接覆盖
+            }
+            FileOutputStream fos = new FileOutputStream(file, true);
+            OutputStreamWriter osw = new OutputStreamWriter(fos);
+            BufferedWriter bw = new BufferedWriter(osw);
+            bw.write(obj.toJSONString());
+            bw.newLine();
+            bw.flush();
+            bw.close();
+            osw.close();
+            fos.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     public JSONArray getExampleNameArr() {
@@ -154,6 +184,28 @@ public class VrpService {
         res.put("pointData", pointData);
         return res;
     }
+
+    public JSONArray getVrpHistory(Vrp vrp) {
+        JSONArray arr = new JSONArray();
+
+        String baseSrc = this.getClass().getClassLoader().getResource("/").getPath();
+        baseSrc = baseSrc.substring(0, baseSrc.indexOf("webapps")) + "webapps/vrpData/" + vrp.getBaseSrc() + "/";
+
+        try (FileReader reader = new FileReader(baseSrc + "result.txt");
+             BufferedReader br = new BufferedReader(reader) // 建立一个对象，它把文件内容转成计算机能读懂的语言
+        ) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                JSONObject obj = JSONObject.parseObject(line);
+                arr.add(obj);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return arr;
+    }
+
 
     public String deleteFile(File file) {
         //判断文件不为null或文件目录存在
