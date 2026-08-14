@@ -943,7 +943,7 @@ public class VrpSolutionImprove {
                 HashSet<Integer> currentKn = new HashSet<>();
                 currentKn.add(index);
 
-                for (int kn = 1; ; i++) {
+                for (int kn = 1; ; kn++) {
                     HashSet<Integer> oneK1 = new HashSet<>();
                     for (Integer j : currentKn) {
                         oneK1.addAll(k1.get(j));
